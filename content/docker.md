@@ -172,7 +172,7 @@ Dockerfile instructions mainly do phases mein kaam karti hain:
 
 Kuch instructions jaise `ENV`, `USER` aur `WORKDIR` dono phases ko affect karti hain.
 
-# **2. All Dockerfile Instructions**
+## **2. All Dockerfile Instructions**
 
 ### **01. FROM**
 
