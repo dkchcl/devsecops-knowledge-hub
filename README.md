@@ -1,15 +1,16 @@
 # DKC DevSecOps Knowledge Hub
 
-A responsive, Markdown-powered personal knowledge base for DevOps engineers. Built with React, Vite and Tailwind CSS. Includes 58 starter questions across 13 topics.
+A responsive, Markdown-powered personal knowledge base for DevOps engineers. Built with React, Vite and Tailwind CSS. Includes 191 technical articles and 58 interview questions across 13 tools and subject areas (249 total entries).
 
 ## Features
 
 - Topic-wise navigation and dashboard; responsive mobile sidebar.
-- Expandable study sections and interview questions, with viewed tracking.
-- Global search across question titles, answers, topic names and section names (Ctrl/Cmd + K).
+- Expandable documentation categories, technical articles and separate interview questions, with viewed tracking.
+- Clean Overview with tool cards; the three statistics cards appear only on tool and bookmark pages.
+- Global search across article titles, descriptions, topic names and section names (Ctrl/Cmd + K).
 - Bookmarks, viewed/unread/saved filters, per-topic and total progress.
 - Markdown tables, links, lists, fenced code highlighting and copy buttons.
-- Dark and light themes. Preferences, bookmarks and viewed question IDs persist in localStorage.
+- Dark and light themes. Preferences, bookmarks and viewed topic IDs persist in localStorage.
 - Hash-based navigation and relative Vite base so GitHub Pages works under a repository subdirectory.
 - GitHub Actions builds and tests PRs, and deploys successful main-branch builds automatically.
 - No backend or database required.
@@ -64,9 +65,10 @@ dkc-devsecops-knowledge-hub/
     behavioral.md
     finops.md
   src/
-    App.jsx                       # Dashboard, search and question components
+    App.jsx                       # Dashboard, search and documentation components
     catalog.js                    # Automatic Markdown loading
     content.js                    # Parser, search and progress helpers
+    legacy-ids.js                 # Migration for original 58 questions
     syntax.js                     # HCL/KQL syntax grammar and language setup
     main.jsx
     styles.css                    # Tailwind and theme/layout styles
@@ -90,12 +92,12 @@ A one-line topic description goes here.
 
 ## CI/CD Fundamentals
 
-### What is CI/CD?
+### Continuous Integration and Delivery
 
 Continuous Integration validates changes frequently.
 Continuous Delivery automates preparation for release.
 
-### What is a pipeline artifact?
+### Pipeline Artifacts
 
 An artifact is an output from a pipeline build, such as a ZIP file.
 ```
@@ -103,14 +105,19 @@ An artifact is an output from a pipeline build, such as a ZIP file.
 - One level-1 heading (#) sets the sidebar topic name.
 - Text before the first level-2 heading becomes the topic description.
 - Level-2 headings (##) define accordion sections.
-- Level-3 headings (###) define questions (or article titles), with their answer beneath.
-- Use level-4 headings within an answer, or bold labels. Headings inside fenced code are preserved.
+- Level-3 headings (###) define expandable subtopics (article titles), with documentation underneath. Questions are also supported; place them in an Interview Questions category.
+- A category with text directly beneath its ## heading is also supported. It becomes an expandable overview article.
+- Use level-4 headings within an article, or bold labels. Headings inside fenced code are preserved.
 - Use triple backticks with a language such as hcl, yaml, bash, powershell or python for highlighted code.
 - For a completely new topic, create a new unique file such as content/ansible.md. It is auto-discovered and appears in navigation. Optionally modify src/catalog.js to change topic order or the icons map in App.jsx.
-- Progress IDs are derived from the filename, section and question titles; editing those titles may reset tracking for that question. Keep titles stable when updating answers.
+- Progress IDs are derived from the filename, section and article titles; editing those titles may reset tracking. Keep titles stable when updating article text. The original 58 starter question IDs are migrated automatically on the same browser and site origin.
 - Do not put credentials, customer data, internal network details, or private company documentation into a public repository.
 
 No React change is required for new Markdown content.
+
+## Upgrade an existing installation
+
+If you have already installed the first edition, back up your own Markdown notes and commit your work before upgrading. Copy the new src/ files and tests into your existing checkout, and merge the updated content/ files with your custom notes. Do not overwrite custom notes without reviewing the changes. Keep your existing Git repository and remote. The same localStorage keys are used, and original starter questions have ID mappings for existing bookmarks and viewed status on the same origin.
 
 ## 4. Create your GitHub repository
 
@@ -168,7 +175,7 @@ To use an existing domain such as docs.infraautomate.store, add it in your repos
 ## 8. Notes and troubleshooting
 
 - **Blank page on GitHub Pages:** confirm the workflow deployed dist/ and the selected source is GitHub Actions. Vite uses base './' and hash routes to support project pages.
-- **Search:** searches all supplied Markdown question bodies at build time, regardless of the current topic. Press Escape to close.
+- **Search:** searches all supplied Markdown article bodies at build time, regardless of the current topic. Press Escape to close.
 - **Bookmarks/progress:** stored locally per browser and website origin; they do not sync between devices, accounts or a local and deployed site. Clearing site data resets them.
 - **Copy:** browser clipboard access requires a secure context (HTTPS or localhost). If not available, select the code text and copy manually.
 - **Security:** this is a static public knowledge base, not an authenticated/private application. Sample content is educational; adapt examples to your environment before using them.

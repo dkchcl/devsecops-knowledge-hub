@@ -15,7 +15,8 @@ export function parseTopic(raw, id) {
   }
   const append = line => {
     if (question) question.body += line + '\n'
-    else if (!group) topic.description += line + '\n'
+    else if (group) group.intro += line + '\n'
+    else topic.description += line + '\n'
   }
   for (const line of lines) {
     const marker = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/)
@@ -30,12 +31,12 @@ export function parseTopic(raw, id) {
     const [, hashes, title] = heading
     if (hashes.length === 1 && !topic.title) topic.title = title
     else if (hashes.length === 2) {
-      group = { id: unique(id + '/' + slug(title)), title, questions: [] }
+      group = { id: unique(id + '/' + slug(title)), title, intro: '', questions: [] }
       topic.groups.push(group)
       question = null
     } else if (hashes.length === 3) {
       if (!group) {
-        group = { id: unique(id + '/general'), title: 'General', questions: [] }
+        group = { id: unique(id + '/general'), title: 'General', intro: '', questions: [] }
         topic.groups.push(group)
       }
       question = { id: unique(group.id + '/' + slug(title)), title, body: '', topicId: id, groupId: group.id }
@@ -44,7 +45,13 @@ export function parseTopic(raw, id) {
   }
   topic.title ||= id.replace(/-/g, ' ')
   topic.description = topic.description.trim()
-  for (const g of topic.groups) for (const q of g.questions) q.body = q.body.trim()
+  for (const g of topic.groups) {
+    const intro = g.intro.trim()
+    if (intro) {
+      g.questions.unshift({ id: unique(g.id + '/overview'), title: g.questions.length ? 'Overview' : g.title, body: intro, topicId: id, groupId: g.id })
+    }
+    for (const q of g.questions) q.body = q.body.trim()
+  }
   return topic
 }
 

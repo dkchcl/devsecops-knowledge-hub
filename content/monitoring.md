@@ -2,7 +2,79 @@
 
 Logs, metrics, alerts and incident response for cloud services.
 
-## Observability
+## Introduction
+
+### Observability
+
+Use metrics, logs and traces to understand system behavior and diagnose incidents.
+
+## Architecture
+
+### Azure Monitor and Log Analytics
+
+Azure Monitor collects supported telemetry. Log Analytics workspaces store and query configured log data.
+
+## Data Collection
+
+### Metrics and logs
+
+Metrics represent measured numeric time series; logs record events and contextual details. Select useful signals for each service.
+
+### Diagnostic settings
+
+Route supported resource logs and metrics to approved destinations. Set retention and access according to operational needs.
+
+## KQL
+
+### Query basics
+
+Filter and aggregate records with Kusto Query Language. Confirm the table and columns exist in your workspace.
+
+## Alerts
+
+### Alert rules and action groups
+
+Define signals, evaluation logic and notification actions. Test the alert path and route messages to the correct owner.
+
+## Dashboards
+
+### Workbooks and dashboards
+
+Build views around availability, latency, errors and resource saturation. Link charts to diagnostic queries.
+
+## Security
+
+### Access and retention
+
+Restrict access to sensitive logs and configure ingestion filtering and retention according to policy.
+
+## Best Practices
+
+### Noise reduction and SLOs
+
+Choose actionable thresholds and alert owners. Track service objectives and review recurring noise.
+
+## Practical Examples
+
+### Heartbeat query
+
+Query latest heartbeat per machine, assuming Heartbeat data is collected in the workspace.
+
+#### Example
+
+```kusto
+Heartbeat
+| summarize LastHeartbeat = max(TimeGenerated) by Computer
+| order by LastHeartbeat desc
+```
+
+## Production Scenarios
+
+### Incident investigation
+
+Start with the user impact, correlate timestamps across telemetry, identify the failing dependency, mitigate and record follow-up work.
+
+## Interview Questions
 
 ### What is Azure Monitor?
 
@@ -22,7 +94,6 @@ Heartbeat
 | order by LastHeartbeat desc
 ```
 
-## Incident management
 
 ### How do you configure actionable alerts?
 
