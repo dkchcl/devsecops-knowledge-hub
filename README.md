@@ -1,4 +1,4 @@
-# DKC DevOps Knowledge Hub
+# DKC DevSecOps Knowledge Hub
 
 A responsive, Markdown-powered personal knowledge base for DevOps engineers. Built with React, Vite and Tailwind CSS. Includes 58 starter questions across 13 topics.
 
@@ -27,7 +27,7 @@ git --version
 Extract the ZIP file. Open the included project folder in VS Code, then enter it in PowerShell:
 
 ```powershell
-cd "C:\Path\To\dkc-devops-knowledge-hub"
+cd "C:\Path\To\dkc-devsecops-knowledge-hub"
 npm.cmd ci
 npm.cmd run dev
 ```
@@ -47,7 +47,7 @@ Open the local preview URL printed in the terminal. Do not open dist/index.html 
 ## 2. Project structure
 
 ```text
-dkc-devops-knowledge-hub/
+dkc-devsecops-knowledge-hub/
   .github/workflows/deploy.yml     # CI and GitHub Pages deployment
   content/                        # One Markdown file per topic
     terraform.md
@@ -115,15 +115,15 @@ No React change is required for new Markdown content.
 ## 4. Create your GitHub repository
 
 1. Sign into GitHub.
-2. Create a new **public** repository named **dkc-devops-knowledge-hub** (do not initialize it with a README, license, or .gitignore if using the commands below).
+2. Create a new **public** repository named **dkc-devsecops-knowledge-hub** (do not initialize it with a README, license, or .gitignore if using the commands below).
 3. Go to the extracted folder and run:
 
 ```powershell
 git init
 git add .
-git commit -m "Initial DKC DevOps Knowledge Hub"
+git commit -m "Initial DKC DevSecOps Knowledge Hub"
 git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/dkc-devops-knowledge-hub.git
+git remote add origin https://github.com/YOUR_USERNAME/dkc-devsecops-knowledge-hub.git
 git push -u origin main
 ```
 
@@ -141,7 +141,7 @@ Replace YOUR_USERNAME. If Git requests authentication, complete the Git Credenti
 Expected address:
 
 ```
-https://YOUR_USERNAME.github.io/dkc-devops-knowledge-hub/
+https://YOUR_USERNAME.github.io/dkc-devsecops-knowledge-hub/
 ```
 
 The provided .github/workflows/deploy.yml runs tests and a production build on PRs to main; only main-branch push or manual main runs deploy. GitHub Pages settings must be enabled by the repository owner. For production governance, configure required PR reviews and build checks in repository branch protection/rulesets.
@@ -175,4 +175,4 @@ To use an existing domain such as docs.infraautomate.store, add it in your repos
 - **Dependencies:** the included lockfile pins the tested dependencies. Periodically review updates, vulnerability reports and CI compatibility.
 - **Customization:** change CSS variables in src/styles.css for theme colors; edit the brand text and dashboard copy in src/App.jsx.
 
-Built for Dinesh Kumar Chauhan's DKC DevOps Knowledge Hub.
+Built for Dinesh Kumar Chauhan's DKC DevSecOps Knowledge Hub.
