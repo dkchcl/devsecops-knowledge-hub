@@ -33,20 +33,21 @@ Docker Engine 	Runtime that runs Docker containers
  
  
 Docker Workflow Example 
-a.	You write a Dockerfile: 
-- Start with a base image 
+```
+a. You write a Dockerfile:  
+#Start with a base image 
 FROM node:18 
  
-- Set working directory 
+#Set working directory 
 WORKDIR /app 
  
-- Copy app files 
+#Copy app files 
 COPY . . 
  
-- Install dependencies 
+#Install dependencies 
 RUN npm install 
  
-- Start the app 
+#Start the app 
 CMD ["node", "index.js"] 
  
  
@@ -56,12 +57,12 @@ docker build -t my-node-app .
  
 c.	Run the container: 
 docker run -p 3000:3000 my-node-app 
- 
+``` 
  
 Boom — your app is now running in a container. 
  
  
- 
+``` 
 Docker vs VM (Virtual Machine) 
 Feature 	Docker Container 	Virtual Machine 
 Startup Time 	Seconds 	Minutes 
@@ -69,6 +70,7 @@ Resource Usage 	Lightweight 	Heavy (includes OS)
 Portability 	High 	Lower 
 Performance 	Near-native 	Slower 
 Isolation 	Process-level 	OS-level 
+```
 Docker uses the host OS’s kernel, so it’s faster and more lightweight than a VM. 
  
 Why Devs & DevOps uses Docker 
