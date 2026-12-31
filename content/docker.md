@@ -156,3 +156,1447 @@ docker inspect my-container
 ### How do you reduce Docker image size?
 
 Use a minimal base, a .dockerignore file, multi-stage builds and only runtime dependencies. Scan the resulting image, run as non-root where possible and avoid copying secrets into layers.
+
+
+# **1. Dockerfile kya hoti hai?**
+
+Dockerfile ek text file hoti hai, jisme Docker Image build karne ke liye step-by-step instructions likhi jaati hain.
+
+Dockerfile instructions mainly do phases mein kaam karti hain:
+
+| Build Time                | Runtime                                  |
+| ------------------------- | ---------------------------------------- |
+| Image create karte samay  | Container start/run karte samay          |
+| `docker build`            | `docker run`                             |
+| FROM, RUN, COPY, ADD, ARG | CMD, ENTRYPOINT, HEALTHCHECK, STOPSIGNAL |
+
+Kuch instructions jaise `ENV`, `USER` aur `WORKDIR` dono phases ko affect karti hain.
+
+# **2. All Dockerfile Instructions**
+
+## **01. FROM**
+
+**Purpose:** Base image select karne ke liye use hoti hai.
+
+Jab tum Docker image banate ho, tab tumhe ek base environment chahiye hota hai. FROM instruction wahi environment provide karti hai.
+
+**Syntax:**
+
+```dockerfile
+FROM <image>:<tag>
+```
+
+**Examples:**
+
+```dockerfile
+FROM ubuntu:24.04
+```
+
+```dockerfile
+FROM python:3.12-slim
+```
+
+```dockerfile
+FROM nginx:alpine
+```
+
+```dockerfile
+FROM eclipse-temurin:21-jre
+```
+
+| Application | Base image             |
+| ----------- | ---------------------- |
+| Python      | python:3.12-slim       |
+| Node.js     | node:22-alpine         |
+| Java        | eclipse-temurin:21-jre |
+| Nginx       | nginx:alpine           |
+| Linux       | ubuntu:24.04           |
+| Empty image | scratch                |
+
+**Multiple FROM instructions:**
+
+```dockerfile
+FROM node:22-alpine AS builder
+
+WORKDIR /app
+COPY . .
+RUN npm ci
+RUN npm run build
+
+FROM nginx:alpine
+
+COPY --from=builder /app/dist /usr/share/nginx/html
+```
+
+Isko **Multi-Stage Docker Build** kehte hain. Isse build dependencies final image mein nahi jaati hain aur image size kam hota hai.
+
+**Production best practice:** `latest` tag avoid karo. Specific version ya image digest use karo.
+
+## **02. RUN**
+
+**Purpose:** Image build karte samay commands execute karne ke liye.
+
+Iska use software installation, dependency installation, directory creation aur application compilation ke liye hota hai.
+
+**Syntax:**
+
+```dockerfile
+RUN <command>
+```
+
+**Example:**
+
+```dockerfile
+FROM ubuntu:24.04
+
+RUN apt-get update
+RUN apt-get install -y nginx
+RUN mkdir -p /app
+```
+
+Python dependencies installation:
+
+```dockerfile
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
+```
+
+RUN ke do forms hote hain.
+
+**Shell form:**
+
+```dockerfile
+RUN echo "Hello Docker"
+```
+
+**Exec form:**
+
+```dockerfile
+RUN ["mkdir", "-p", "/app"]
+```
+
+**Production best practice:**
+
+Instead of:
+
+```dockerfile
+RUN apt-get update
+RUN apt-get install -y curl
+RUN apt-get install -y nginx
+```
+
+Use:
+
+```dockerfile
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    curl \
+    nginx && \
+    rm -rf /var/lib/apt/lists/*
+```
+
+Isse unnecessary image layers aur package cache kam hota hai.
+
+**Important:** RUN container start hone par execute nahi hoti. Ye image build ke samay execute hoti hai, jab build cache se reuse nahi ki ja rahi ho.
+
+## **03. COPY**
+
+**Purpose:** Local build context se files aur directories Docker image ke andar copy karne ke liye.
+
+**Syntax:**
+
+```dockerfile
+COPY <source> <destination>
+```
+
+**Example directory structure:**
+
+```plaintext
+my-project/
+├── Dockerfile
+├── main.py
+├── requirements.txt
+└── config/
+    └── app.conf
+```
+
+Dockerfile:
+
+```dockerfile
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY main.py /app/main.py
+
+COPY requirements.txt /app/
+
+COPY config/ /app/config/
+```
+
+Complete project copy karne ke liye:
+
+```dockerfile
+COPY . .
+```
+
+First dot source build context ko represent karta hai aur second dot current working directory ko.
+
+**COPY with ownership:**
+
+```dockerfile
+COPY --chown=10001:10001 . /app/
+```
+
+**COPY with permission:**
+
+```dockerfile
+COPY --chmod=755 entrypoint.sh /app/
+```
+
+**COPY from another build stage:**
+
+```dockerfile
+COPY --from=builder /app/dist /usr/share/nginx/html
+```
+
+**Production best practice:** `.dockerignore` file use karo, jisse unnecessary files aur secrets image mein copy na hon.
+
+```plaintext
+.git
+.env
+.venv
+__pycache__
+node_modules
+*.log
+terraform.tfstate*
+```
+
+## **04. ADD**
+
+**Purpose:** Files aur directories copy karna, remote files download karna aur supported local tar archives automatically extract karna.
+
+**Syntax:**
+
+```dockerfile
+ADD <source> <destination>
+```
+
+**Local file:**
+
+```dockerfile
+ADD main.py /app/
+```
+
+**Remote file:**
+
+```dockerfile
+ADD https://example.com/config.json /app/config.json
+```
+
+**Automatic tar extraction:**
+
+```dockerfile
+ADD application.tar.gz /app/
+```
+
+Local tar archive automatically extract ho sakta hai. Remote URL se download kiya gaya archive default mein automatically extract nahi hota.
+
+### **Difference between COPY and ADD**
+
+| Feature                                    | COPY | ADD |
+| ------------------------------------------ | ---- | --- |
+| Local files copy                           | Yes  | Yes |
+| Direct remote URL                          | No   | Yes |
+| Automatic local tar extraction             | No   | Yes |
+| Multi-stage file copy                      | Yes  | No  |
+| Normal application files ke liye preferred | Yes  | No  |
+
+**Production best practice:** Normal files ke liye COPY use karo. ADD tabhi use karo jab uski additional functionality required ho.
+
+## **05. WORKDIR**
+
+**Purpose:** Docker image/container ke andar current working directory set karne ke liye.
+
+Ye Linux ke `cd` command jaisa hai, lekin subsequent Dockerfile instructions ke liye bhi directory set karta hai.
+
+**Syntax:**
+
+```dockerfile
+WORKDIR /path
+```
+
+**Example:**
+
+```dockerfile
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY . .
+
+RUN pip install -r requirements.txt
+
+CMD ["python", "main.py"]
+```
+
+Yahan COPY, RUN aur CMD `/app` directory ke context mein kaam karenge.
+
+**Multiple WORKDIR:**
+
+```dockerfile
+WORKDIR /app
+WORKDIR backend
+WORKDIR src
+```
+
+Final working directory:
+
+```plaintext
+/app/backend/src
+```
+
+Agar directory exist nahi karti hai to Docker use create kar deta hai.
+
+**Production best practice:** Absolute path use karo.
+
+```dockerfile
+WORKDIR /app
+```
+
+## **06. ARG**
+
+**Purpose:** Build-time variables define karne ke liye.
+
+ARG ka use tab hota hai jab image build karte samay dynamically version ya configuration pass karni ho.
+
+**Syntax:**
+
+```dockerfile
+ARG VARIABLE_NAME=default_value
+```
+
+**Example:**
+
+```dockerfile
+ARG PYTHON_VERSION=3.12
+
+FROM python:${PYTHON_VERSION}-slim
+
+ARG APP_VERSION=1.0
+
+RUN echo "Building application version ${APP_VERSION}"
+```
+
+Default values ke saath build:
+
+```bash
+docker build -t myapp:v1 .
+```
+
+Custom values ke saath build:
+
+```bash
+docker build \
+  --build-arg PYTHON_VERSION=3.13 \
+  --build-arg APP_VERSION=2.0 \
+  -t myapp:v2 .
+```
+
+**Real production use cases:** Application version, base image version, build configuration aur dependency version.
+
+FROM se pehle declared ARG ko build stage ke andar use karne ke liye zarurat padne par dobara declare karna hota hai.
+
+**Important:** ARG automatically runtime environment variable nahi banta. Password, API token aur secrets ke liye ARG use mat karo, kyunki build metadata/history mein sensitive information expose ho sakti hai.
+
+## **07. ENV**
+
+**Purpose:** Environment variables set karne ke liye.
+
+ENV subsequent build instructions aur running container dono mein available ho sakti hai.
+
+**Syntax:**
+
+```dockerfile
+ENV VARIABLE_NAME=value
+```
+
+**Example:**
+
+```dockerfile
+FROM python:3.12-slim
+
+ENV APP_ENV=production
+ENV APP_PORT=8000
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+
+WORKDIR /app
+
+COPY . .
+
+CMD ["python", "main.py"]
+```
+
+Container start karte samay ENV override kar sakte ho:
+
+```bash
+docker run -e APP_ENV=development myapp:v1
+```
+
+Multiple environment variables:
+
+```dockerfile
+ENV APP_ENV=production \
+    APP_PORT=8000 \
+    PYTHONUNBUFFERED=1
+```
+
+### **Difference between ARG and ENV**
+
+| Feature                        | ARG                | ENV                                     |
+| ------------------------------ | ------------------ | --------------------------------------- |
+| Build time                     | Yes                | Yes                                     |
+| Runtime                        | Automatically nahi | Yes                                     |
+| Override during build          | --build-arg        | ARG ke through configure kar sakte hain |
+| Override during runtime        | No                 | -e                                      |
+| Image environment mein persist | No                 | Yes                                     |
+| Secrets ke liye suitable       | No                 | No                                      |
+
+ARG se ENV set karna:
+
+```dockerfile
+ARG APP_VERSION=1.0
+
+ENV APPLICATION_VERSION=${APP_VERSION}
+```
+
+Ab APPLICATION_VERSION running container mein bhi available hogi.
+
+Production mein secrets ke liye Azure Key Vault, Kubernetes Secrets ya suitable secret management system use karo.
+
+## **08. EXPOSE**
+
+**Purpose:** Document karna ki application container ke andar kis network port par listen karti hai.
+
+**Syntax:**
+
+```dockerfile
+EXPOSE <port>/<protocol>
+```
+
+**Examples:**
+
+```dockerfile
+EXPOSE 80
+```
+
+```dockerfile
+EXPOSE 8000/tcp
+```
+
+```dockerfile
+EXPOSE 53/udp
+```
+
+```dockerfile
+EXPOSE 80 443
+```
+
+Python FastAPI application:
+
+```dockerfile
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY . .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+EXPOSE 8000
+
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+
+Container run:
+
+```bash
+docker run -d -p 8080:8000 myapp:v1
+```
+
+Application access:
+
+```plaintext
+http://localhost:8080
+```
+
+**Important:** EXPOSE port ko publish nahi karti hai, firewall rule create nahi karti hai aur application ko port par listen bhi nahi karwati hai. Port publish karne ke liye `-p` ya `-P` use hota hai.
+
+## **09. CMD**
+
+**Purpose:** Container start hone par default command execute karne ke liye.
+
+**Syntax:**
+
+```dockerfile
+CMD ["executable", "parameter1", "parameter2"]
+```
+
+**Python example:**
+
+```dockerfile
+CMD ["python", "main.py"]
+```
+
+**Node.js example:**
+
+```dockerfile
+CMD ["node", "server.js"]
+```
+
+**Java example:**
+
+```dockerfile
+CMD ["java", "-jar", "app.jar"]
+```
+
+**Nginx example:**
+
+```dockerfile
+CMD ["nginx", "-g", "daemon off;"]
+```
+
+Nginx mein `daemon off;` isliye use hota hai taaki Nginx foreground mein run kare aur container running rahe.
+
+CMD ko runtime par override kar sakte hain.
+
+Dockerfile:
+
+```dockerfile
+FROM ubuntu:24.04
+
+CMD ["echo", "Hello Docker"]
+```
+
+Normal run:
+
+```bash
+docker run myimage
+```
+
+Output:
+
+```plaintext
+Hello Docker
+```
+
+Override:
+
+```bash
+docker run myimage echo "Hello DevOps"
+```
+
+Output:
+
+```plaintext
+Hello DevOps
+```
+
+**Important:** Ek Dockerfile mein multiple CMD likh sakte ho, lekin sirf last CMD effective hoti hai.
+
+## **10. ENTRYPOINT**
+
+**Purpose:** Container ka primary executable define karne ke liye.
+
+ENTRYPOINT tab use karte hain jab container ko primarily ek particular application ya executable run karne ke liye design kiya gaya ho.
+
+**Syntax:**
+
+```dockerfile
+ENTRYPOINT ["executable", "parameter"]
+```
+
+**Example:**
+
+```dockerfile
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY . .
+
+ENTRYPOINT ["python", "main.py"]
+```
+
+Container run:
+
+```bash
+docker run myapp
+```
+
+Runtime arguments pass karna:
+
+```bash
+docker run myapp --debug
+```
+
+Effective command:
+
+```bash
+python main.py --debug
+```
+
+### **ENTRYPOINT and CMD together**
+
+```dockerfile
+FROM ubuntu:24.04
+
+ENTRYPOINT ["echo"]
+
+CMD ["Hello Docker"]
+```
+
+Normal run:
+
+```bash
+docker run myimage
+```
+
+Output:
+
+```plaintext
+Hello Docker
+```
+
+Custom run:
+
+```bash
+docker run myimage "Hello DevOps"
+```
+
+Output:
+
+```plaintext
+Hello DevOps
+```
+
+Yahan ENTRYPOINT executable hai aur CMD default argument hai.
+
+### **ENTRYPOINT + CMD simulator**
+
+Dockerfile configuration
+
+ENTRYPOINT ["echo"]
+
+CMD ["Hello Docker"]
+
+Runtime argument (change karke dekho)
+
+Docker run command
+
+docker run myimage
+
+Effective command
+
+echo "Hello Docker"
+
+Output
+
+## **Hello Docker**
+
+### **Difference between RUN, CMD and ENTRYPOINT**
+
+| Feature                         | RUN               | CMD                       | ENTRYPOINT              |
+| ------------------------------- | ----------------- | ------------------------- | ----------------------- |
+| Execution                       | Build time        | Runtime                   | Runtime                 |
+| Purpose                         | Install/configure | Default command/arguments | Primary executable      |
+| Runtime override                | No                | Yes                       | --entrypoint required   |
+| Multiple effective instructions | Yes               | No                        | No                      |
+| Example                         | Install Nginx     | Start Nginx               | Define Nginx executable |
+
+ENTRYPOINT override karne ke liye:
+
+```bash
+docker run --entrypoint /bin/sh -it myapp
+```
+
+**Production best practice:** CMD aur ENTRYPOINT mein exec form `[]` use karo, jisse application ko termination signals properly receive ho sakein.
+
+## **11. LABEL**
+
+**Purpose:** Docker image mein metadata add karne ke liye.
+
+Iska use author, organization, version, description aur source repository ki information store karne ke liye hota hai.
+
+**Syntax:**
+
+```dockerfile
+LABEL key="value"
+```
+
+**Example:**
+
+```dockerfile
+FROM nginx:alpine
+
+LABEL maintainer="Dinesh Kumar Chauhan"
+LABEL version="1.0"
+LABEL environment="production"
+LABEL description="Production Nginx Web Server"
+```
+
+Production mein OCI standard labels use kar sakte ho:
+
+```dockerfile
+LABEL org.opencontainers.image.authors="Dinesh Kumar Chauhan" \
+      org.opencontainers.image.version="1.0.0" \
+      org.opencontainers.image.title="DKC Web Application" \
+      org.opencontainers.image.description="Production application"
+```
+
+Labels check karne ke liye:
+
+```bash
+docker image inspect myapp:v1
+```
+
+Sirf labels dekhne ke liye:
+
+```bash
+docker image inspect --format '{{json .Config.Labels}}' myapp:v1
+```
+
+LABEL application execution ko directly affect nahi karti hai.
+
+## **12. MAINTAINER**
+
+**Purpose:** Docker image ke author ki information define karne ke liye.
+
+**Old syntax:**
+
+```dockerfile
+MAINTAINER Dinesh Kumar Chauhan
+```
+
+Ye instruction **deprecated** hai.
+
+Iski jagah LABEL use karo:
+
+```dockerfile
+LABEL org.opencontainers.image.authors="Dinesh Kumar Chauhan"
+```
+
+New Dockerfiles mein MAINTAINER use karne ki zarurat nahi hai.
+
+## **13. USER**
+
+**Purpose:** Docker build ke subsequent RUN commands aur running container ke liye user aur group define karne ke liye.
+
+Default container user base image par depend karta hai. Bahut si images default mein root user use karti hain.
+
+**Syntax:**
+
+```dockerfile
+USER <username>
+```
+
+Ya:
+
+```dockerfile
+USER <UID>:<GID>
+```
+
+**Production example:**
+
+```dockerfile
+FROM python:3.12-slim
+
+RUN groupadd --gid 10001 appgroup && \
+    useradd --uid 10001 \
+    --gid appgroup \
+    --create-home appuser
+
+WORKDIR /app
+
+COPY --chown=appuser:appgroup . .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+USER appuser
+
+CMD ["python", "main.py"]
+```
+
+**Root user**
+
+UID: 0
+
+Container ke andar elevated privileges
+
+**Non-root user**
+
+UID: 10001
+
+Limited privileges aur better security
+
+Container user verify karne ke liye:
+
+```bash
+docker exec -it mycontainer whoami
+```
+
+Runtime par user override:
+
+```bash
+docker run --user 10001:10001 myapp
+```
+
+**Production best practice:** Dependencies install karne ke baad application ko non-root user se run karo. Ye DevSecOps aur Kubernetes security ke liye bahut important hai.
+
+## **14. VOLUME**
+
+**Purpose:** Container ke andar persistent data ke liye volume mount point declare karna.
+
+Normally container ki writable layer mein data store hota hai. Container delete hone par woh data bhi delete ho sakta hai.
+
+**Syntax:**
+
+```dockerfile
+VOLUME ["/path"]
+```
+
+**Example:**
+
+```dockerfile
+FROM ubuntu:24.04
+
+RUN mkdir -p /app/data
+
+VOLUME ["/app/data"]
+
+CMD ["sleep", "infinity"]
+```
+
+Named volume create karna:
+
+```bash
+docker volume create app-data
+```
+
+Container ke saath attach karna:
+
+```bash
+docker run -d \
+  --name mycontainer \
+  -v app-data:/app/data \
+  myapp
+```
+
+Volume check:
+
+```bash
+docker volume ls
+```
+
+```bash
+docker volume inspect app-data
+```
+
+**Real production use cases:** PostgreSQL database, MySQL database, uploaded files aur persistent application data.
+
+**Important:** Dockerfile mein VOLUME sirf mount point declare karti hai. Named volume ya host directory runtime par configure karte hain. Agar mount specify nahi kiya gaya hai to Docker anonymous volume create kar sakta hai.
+
+## **15. HEALTHCHECK**
+
+**Purpose:** Running container ke andar application healthy hai ya unhealthy, ye check karne ke liye.
+
+Kabhi-kabhi container running hota hai lekin application response nahi kar rahi hoti hai. HEALTHCHECK isi problem ko detect karti hai.
+
+**Syntax:**
+
+```dockerfile
+HEALTHCHECK [OPTIONS] CMD <command>
+```
+
+**Example:**
+
+```dockerfile
+FROM nginx:alpine
+
+RUN apk add --no-cache curl
+
+EXPOSE 80
+
+HEALTHCHECK --interval=30s \
+            --timeout=5s \
+            --start-period=10s \
+            --retries=3 \
+            CMD curl -f http://localhost:80/ || exit 1
+```
+
+| Parameter      | Meaning                            |
+| -------------- | ---------------------------------- |
+| interval       | Kitne interval par check hoga      |
+| timeout        | Ek check kitni der wait karega     |
+| start-period   | Application startup grace period   |
+| retries        | Consecutive failures ki limit      |
+| start-interval | Startup period mein check interval |
+
+Health status check:
+
+```bash
+docker ps
+```
+
+Detailed health status:
+
+```bash
+docker inspect --format '{{json .State.Health}}' mycontainer
+```
+
+Inherited health check disable karne ke liye:
+
+```dockerfile
+HEALTHCHECK NONE
+```
+
+**Important:** Docker HEALTHCHECK automatically unhealthy container ko restart nahi karti hai. Kubernetes/AKS mein separately `livenessProbe`, `readinessProbe` aur `startupProbe` configure karni hoti hain.
+
+## **16. SHELL**
+
+**Purpose:** Shell-form instructions execute karne ke liye default shell change karna.
+
+Linux mein default shell generally:
+
+```plaintext
+/bin/sh -c
+```
+
+Windows container mein default shell:
+
+```plaintext
+cmd /S /C
+```
+
+**Syntax:**
+
+```dockerfile
+SHELL ["executable", "parameters"]
+```
+
+**Linux Bash example:**
+
+```dockerfile
+FROM ubuntu:24.04
+
+SHELL ["/bin/bash", "-c"]
+
+RUN echo "Running with Bash"
+```
+
+Pipeline errors properly detect karne ke liye:
+
+```dockerfile
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+```
+
+**Windows PowerShell example:**
+
+```dockerfile
+FROM mcr.microsoft.com/windows/servercore:ltsc2022
+
+SHELL ["powershell", "-NoProfile", "-Command"]
+
+RUN New-Item -ItemType Directory -Path C:/app
+
+WORKDIR C:/app
+```
+
+SHELL subsequent shell-form RUN, CMD aur ENTRYPOINT instructions ko affect karti hai.
+
+Normal Linux Dockerfile mein SHELL instruction explicitly likhna necessary nahi hai.
+
+## **17. STOPSIGNAL**
+
+**Purpose:** Container stop karte samay main process ko kaunsa signal send karna hai, ye define karne ke liye.
+
+**Syntax:**
+
+```dockerfile
+STOPSIGNAL <signal>
+```
+
+**Example:**
+
+```dockerfile
+STOPSIGNAL SIGTERM
+```
+
+Nginx graceful shutdown example:
+
+```dockerfile
+STOPSIGNAL SIGQUIT
+```
+
+1. **docker stop mycontainer**
+
+   Container stop request
+2. **SIGTERM or configured signal**
+
+   Main process ko shutdown signal milta hai.
+3. **Graceful shutdown**
+
+   Application connections close aur pending operations complete karti hai, agar application support karti hai.
+4. **Container stopped**
+
+   Timeout tak process exit nahi karti hai to Docker SIGKILL send karta hai.
+
+Custom timeout:
+
+```bash
+docker stop -t 30 mycontainer
+```
+
+Production applications mein graceful shutdown important hai, especially database connections, API requests aur background workers ke liye.
+
+## **18. ONBUILD**
+
+**Purpose:** Future child image ke build ke samay automatically instruction execute karne ke liye.
+
+Ye mainly reusable base images banane ke liye use hoti hai.
+
+### **Parent Dockerfile**
+
+```dockerfile
+FROM python:3.12-slim
+
+WORKDIR /app
+
+ONBUILD COPY requirements.txt .
+
+ONBUILD RUN pip install --no-cache-dir -r requirements.txt
+
+ONBUILD COPY . .
+```
+
+Parent image build:
+
+```bash
+docker build -t company-python-base:v1 .
+```
+
+### **Child Dockerfile**
+
+```dockerfile
+FROM company-python-base:v1
+
+CMD ["python", "main.py"]
+```
+
+Child image build:
+
+```bash
+docker build -t myapp:v1 .
+```
+
+**Parent Dockerfile**
+
+ONBUILD COPY, ONBUILD RUN
+
+**company-python-base:v1**
+
+Triggers stored, not executed
+
+**Child Dockerfile**
+
+FROM company-python-base:v1
+
+**Child image build**
+
+ONBUILD instructions automatically execute
+
+Real production mein organization apni standardized base images create kar sakti hai, jise different development teams reuse kar sakti hain.
+
+Lekin ONBUILD hidden build behavior introduce karti hai, isliye explicit instructions aur multi-stage builds aksar maintain karna easier hota hai.
+
+# **3. Complete Dockerfile instructions cheat sheet**
+
+| Instruction | Main purpose              | Usage                        |
+| ----------- | ------------------------- | ---------------------------- |
+| FROM        | Base image                | Essential                    |
+| RUN         | Execute build commands    | Very common                  |
+| COPY        | Copy application files    | Very common                  |
+| ADD         | Advanced file copying     | Occasional                   |
+| WORKDIR     | Set working directory     | Very common                  |
+| ARG         | Build-time variables      | Common                       |
+| ENV         | Environment variables     | Very common                  |
+| EXPOSE      | Document application port | Common                       |
+| CMD         | Default startup command   | Very common                  |
+| ENTRYPOINT  | Primary executable        | Common                       |
+| LABEL       | Image metadata            | Recommended                  |
+| MAINTAINER  | Author information        | Deprecated                   |
+| USER        | Non-root execution        | Recommended                  |
+| VOLUME      | Persistent mount point    | Requirement based            |
+| HEALTHCHECK | Application health        | Recommended where applicable |
+| SHELL       | Change default shell      | Occasional                   |
+| STOPSIGNAL  | Shutdown signal           | Requirement based            |
+| ONBUILD     | Child build triggers      | Rare                         |
+
+# **4. Production-level Dockerfile writing**
+
+Ab tak humne individual instructions samjhi hain. Ab dekhte hain ki real applications ke liye Dockerfile kaise likhte hain.
+
+## **Example 1: Python FastAPI application**
+
+**Directory structure:**
+
+```plaintext
+python-app/
+├── Dockerfile
+├── .dockerignore
+├── requirements.txt
+└── main.py
+```
+
+**main.py**
+
+```python
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/")
+def home():
+    return {"message": "Welcome to DKC Application"}
+
+@app.get("/health")
+def health():
+    return {"status": "healthy"}
+```
+
+**requirements.txt**
+
+```plaintext
+fastapi
+uvicorn
+```
+
+**Dockerfile**
+
+```dockerfile
+# 1. Base image version
+ARG PYTHON_VERSION=3.12
+
+FROM python:${PYTHON_VERSION}-slim
+
+# 2. Image metadata
+LABEL org.opencontainers.image.authors="Dinesh Kumar Chauhan"
+LABEL org.opencontainers.image.title="DKC FastAPI Application"
+
+# 3. Environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    APP_ENV=production
+
+# 4. Create non-root user
+RUN groupadd --gid 10001 appgroup && \
+    useradd --uid 10001 \
+    --gid appgroup \
+    --create-home appuser
+
+# 5. Working directory
+WORKDIR /app
+
+# 6. Copy dependency file
+COPY requirements.txt .
+
+# 7. Install dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+# 8. Copy application source code
+COPY --chown=appuser:appgroup . .
+
+# 9. Switch to non-root user
+USER appuser
+
+# 10. Application port
+EXPOSE 8000
+
+# 11. Health check
+HEALTHCHECK --interval=30s \
+            --timeout=5s \
+            --start-period=15s \
+            --retries=3 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+
+# 12. Graceful shutdown
+STOPSIGNAL SIGTERM
+
+# 13. Start application
+ENTRYPOINT ["uvicorn", "main:app"]
+
+CMD ["--host", "0.0.0.0", "--port", "8000"]
+```
+
+**.dockerignore**
+
+```plaintext
+.git
+.gitignore
+.env
+.venv
+__pycache__
+*.pyc
+*.log
+```
+
+**Build image:**
+
+```bash
+docker build -t dkc-python-app:v1 .
+```
+
+**Run container:**
+
+```bash
+docker run -d \
+  --name python-app \
+  -p 8000:8000 \
+  dkc-python-app:v1
+```
+
+**Verify:**
+
+```bash
+docker ps
+docker logs python-app
+docker exec python-app whoami
+```
+
+Application URL:
+
+```plaintext
+http://localhost:8000
+```
+
+Health check URL:
+
+```plaintext
+http://localhost:8000/health
+```
+
+Ye example tumhare FastAPI aur AKS microservices projects mein bhi useful rahega. AKS deployment mein Kubernetes probes separately configure karna. Actual production release ke liye Python dependencies ki tested versions bhi pin karna.
+
+## **Example 2: ReactJS Multi-Stage Dockerfile**
+
+```dockerfile
+# Stage 1: Build application
+FROM node:22-alpine AS builder
+
+WORKDIR /app
+
+COPY package*.json ./
+
+RUN npm ci
+
+COPY . .
+
+RUN npm run build
+
+# Stage 2: Production web server
+FROM nginx:alpine
+
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+EXPOSE 80
+
+STOPSIGNAL SIGQUIT
+
+CMD ["nginx", "-g", "daemon off;"]
+```
+
+Is approach mein final image ke andar Node.js, npm aur build dependencies nahi jaati hain.
+
+Maine Vite-based React application assume ki hai, jiska build output `dist` directory mein aata hai. Agar tumhara project Create React App use karta hai to output directory `build` ho sakti hai. Client-side routing ke liye custom Nginx configuration bhi required ho sakti hai.
+
+## **Example 3: Java Maven Multi-Stage Dockerfile**
+
+```dockerfile
+# Stage 1: Build Java application
+FROM maven:3.9-eclipse-temurin-21 AS builder
+
+WORKDIR /app
+
+COPY pom.xml .
+
+RUN mvn dependency:go-offline -B
+
+COPY src ./src
+
+RUN mvn clean package -B
+
+# Stage 2: Runtime image
+FROM eclipse-temurin:21-jre
+
+WORKDIR /app
+
+RUN groupadd --gid 10001 appgroup && \
+    useradd --uid 10001 \
+    --gid appgroup \
+    --create-home appuser
+
+COPY --from=builder --chown=appuser:appgroup /app/target/app.jar /app/app.jar
+
+USER appuser
+
+EXPOSE 8080
+
+STOPSIGNAL SIGTERM
+
+ENTRYPOINT ["java", "-jar", "app.jar"]
+```
+
+Is example mein assume kiya hai ki Maven build se executable `app.jar` generate hoti hai. Actual JAR filename apne `pom.xml` ke according configure karna.
+
+# **5. Docker image layer and caching**
+
+Dockerfile likhte samay ye concept bahut important hai, especially Azure DevOps CI/CD pipelines mein.
+
+Dependencies can be cachedFrequently changing code
+
+### **Incorrect approach**
+
+```dockerfile
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY . .
+
+RUN pip install -r requirements.txt
+```
+
+Problem: Agar sirf `main.py` change hui hai, tab bhi dependency installation layer invalidate ho sakti hai.
+
+### **Correct approach**
+
+```dockerfile
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+```
+
+Ab agar application source code change hota hai aur requirements.txt same hai, to Docker cached dependency layer reuse kar sakta hai.
+
+**Benefits:** Faster Docker build, faster CI/CD pipeline aur unnecessary dependency downloads kam.
+
+# **6. Recommended order of Dockerfile instructions**
+
+Generally tum is order ko follow kar sakte ho:
+
+```dockerfile
+ARG
+
+FROM
+
+LABEL
+
+ARG
+
+ENV
+
+RUN
+
+WORKDIR
+
+COPY
+
+RUN
+
+COPY
+
+USER
+
+EXPOSE
+
+VOLUME
+
+HEALTHCHECK
+
+STOPSIGNAL
+
+ENTRYPOINT
+
+CMD
+```
+
+Ye mandatory order nahi hai. Actual application requirements ke according order change hoga. Har Dockerfile mein sabhi 18 instructions use karna bhi necessary nahi hai.
+
+# **7. Production Dockerfile checklist**
+
+### **Dockerfile production readiness**
+
+0/14 completed
+
+Specific base image version use karna
+
+Lightweight aur trusted base image select karna
+
+.dockerignore file create karna
+
+Dependencies ki versions pin karna
+
+Docker layer caching optimize karna
+
+Unnecessary packages aur cache remove karna
+
+Multi-stage build use karna where applicable
+
+Application ko non-root user se run karna
+
+Password aur secrets image mein store nahi karna
+
+CMD aur ENTRYPOINT mein exec form use karna
+
+Health check configure karna where applicable
+
+Graceful shutdown ensure karna
+
+Trivy se Docker image vulnerability scan karna
+
+Image ko test karne ke baad ACR mein push karna
+
+&#x20;Copy checklist
+
+# **8. Dockerfile practice roadmap**
+
+Bhai, tum DevOps Engineer ho, isliye main recommend karunga ki tum in applications ki Dockerfiles khud se likhne ki practice karo.
+
+| Level | Application              | Concepts                                |
+| ----- | ------------------------ | --------------------------------------- |
+| 1     | Ubuntu                   | FROM, RUN, CMD                          |
+| 2     | Nginx static website     | COPY, EXPOSE, WORKDIR                   |
+| 3     | Python Flask             | RUN, ENV, CMD                           |
+| 4     | Python FastAPI           | ENTRYPOINT, HEALTHCHECK                 |
+| 5     | Node.js                  | ARG, ENV, caching                       |
+| 6     | ReactJS                  | Multi-stage build                       |
+| 7     | Java Maven               | Build and runtime separation            |
+| 8     | Java Tomcat              | WAR deployment                          |
+| 9     | PostgreSQL               | Volume, persistent data                 |
+| 10    | Production microservices | Security, optimization, non-root, CI/CD |
+
+Tumhara final objective sirf Docker image build karna nahi hona chahiye, balki **secure, lightweight, reusable, optimized aur production-ready Docker image** build karna hona chahiye.
+
+Official reference: [Dockerfile Instructions Documentation](https://docs.docker.com/reference/dockerfile/?utm_source=chatgpt.com)
