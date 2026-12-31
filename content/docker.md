@@ -158,7 +158,7 @@ docker inspect my-container
 Use a minimal base, a .dockerignore file, multi-stage builds and only runtime dependencies. Scan the resulting image, run as non-root where possible and avoid copying secrets into layers.
 
 
-# **1. Dockerfile kya hoti hai?**
+## **1. Dockerfile kya hoti hai?**
 
 Dockerfile ek text file hoti hai, jisme Docker Image build karne ke liye step-by-step instructions likhi jaati hain.
 
@@ -174,7 +174,7 @@ Kuch instructions jaise `ENV`, `USER` aur `WORKDIR` dono phases ko affect karti 
 
 # **2. All Dockerfile Instructions**
 
-## **01. FROM**
+### **01. FROM**
 
 **Purpose:** Base image select karne ke liye use hoti hai.
 
@@ -232,7 +232,7 @@ Isko **Multi-Stage Docker Build** kehte hain. Isse build dependencies final imag
 
 **Production best practice:** `latest` tag avoid karo. Specific version ya image digest use karo.
 
-## **02. RUN**
+### **02. RUN**
 
 **Purpose:** Image build karte samay commands execute karne ke liye.
 
@@ -304,7 +304,7 @@ Isse unnecessary image layers aur package cache kam hota hai.
 
 **Important:** RUN container start hone par execute nahi hoti. Ye image build ke samay execute hoti hai, jab build cache se reuse nahi ki ja rahi ho.
 
-## **03. COPY**
+### **03. COPY**
 
 **Purpose:** Local build context se files aur directories Docker image ke andar copy karne ke liye.
 
@@ -377,7 +377,7 @@ node_modules
 terraform.tfstate*
 ```
 
-## **04. ADD**
+### **04. ADD**
 
 **Purpose:** Files aur directories copy karna, remote files download karna aur supported local tar archives automatically extract karna.
 
@@ -407,7 +407,7 @@ ADD application.tar.gz /app/
 
 Local tar archive automatically extract ho sakta hai. Remote URL se download kiya gaya archive default mein automatically extract nahi hota.
 
-### **Difference between COPY and ADD**
+#### **Difference between COPY and ADD**
 
 | Feature                                    | COPY | ADD |
 | ------------------------------------------ | ---- | --- |
@@ -419,7 +419,7 @@ Local tar archive automatically extract ho sakta hai. Remote URL se download kiy
 
 **Production best practice:** Normal files ke liye COPY use karo. ADD tabhi use karo jab uski additional functionality required ho.
 
-## **05. WORKDIR**
+### **05. WORKDIR**
 
 **Purpose:** Docker image/container ke andar current working directory set karne ke liye.
 
@@ -469,7 +469,7 @@ Agar directory exist nahi karti hai to Docker use create kar deta hai.
 WORKDIR /app
 ```
 
-## **06. ARG**
+### **06. ARG**
 
 **Purpose:** Build-time variables define karne ke liye.
 
@@ -514,7 +514,7 @@ FROM se pehle declared ARG ko build stage ke andar use karne ke liye zarurat pad
 
 **Important:** ARG automatically runtime environment variable nahi banta. Password, API token aur secrets ke liye ARG use mat karo, kyunki build metadata/history mein sensitive information expose ho sakti hai.
 
-## **07. ENV**
+### **07. ENV**
 
 **Purpose:** Environment variables set karne ke liye.
 
@@ -557,7 +557,7 @@ ENV APP_ENV=production \
     PYTHONUNBUFFERED=1
 ```
 
-### **Difference between ARG and ENV**
+#### **Difference between ARG and ENV**
 
 | Feature                        | ARG                | ENV                                     |
 | ------------------------------ | ------------------ | --------------------------------------- |
@@ -580,7 +580,7 @@ Ab APPLICATION_VERSION running container mein bhi available hogi.
 
 Production mein secrets ke liye Azure Key Vault, Kubernetes Secrets ya suitable secret management system use karo.
 
-## **08. EXPOSE**
+### **08. EXPOSE**
 
 **Purpose:** Document karna ki application container ke andar kis network port par listen karti hai.
 
@@ -638,7 +638,7 @@ http://localhost:8080
 
 **Important:** EXPOSE port ko publish nahi karti hai, firewall rule create nahi karti hai aur application ko port par listen bhi nahi karwati hai. Port publish karne ke liye `-p` ya `-P` use hota hai.
 
-## **09. CMD**
+### **09. CMD**
 
 **Purpose:** Container start hone par default command execute karne ke liye.
 
@@ -710,7 +710,7 @@ Hello DevOps
 
 **Important:** Ek Dockerfile mein multiple CMD likh sakte ho, lekin sirf last CMD effective hoti hai.
 
-## **10. ENTRYPOINT**
+### **10. ENTRYPOINT**
 
 **Purpose:** Container ka primary executable define karne ke liye.
 
@@ -752,7 +752,7 @@ Effective command:
 python main.py --debug
 ```
 
-### **ENTRYPOINT and CMD together**
+#### **ENTRYPOINT and CMD together**
 
 ```dockerfile
 FROM ubuntu:24.04
@@ -788,7 +788,7 @@ Hello DevOps
 
 Yahan ENTRYPOINT executable hai aur CMD default argument hai.
 
-### **ENTRYPOINT + CMD simulator**
+#### **ENTRYPOINT + CMD simulator**
 
 Dockerfile configuration
 
@@ -808,9 +808,9 @@ echo "Hello Docker"
 
 Output
 
-## **Hello Docker**
+### **Hello Docker**
 
-### **Difference between RUN, CMD and ENTRYPOINT**
+#### **Difference between RUN, CMD and ENTRYPOINT**
 
 | Feature                         | RUN               | CMD                       | ENTRYPOINT              |
 | ------------------------------- | ----------------- | ------------------------- | ----------------------- |
@@ -828,7 +828,7 @@ docker run --entrypoint /bin/sh -it myapp
 
 **Production best practice:** CMD aur ENTRYPOINT mein exec form `[]` use karo, jisse application ko termination signals properly receive ho sakein.
 
-## **11. LABEL**
+### **11. LABEL**
 
 **Purpose:** Docker image mein metadata add karne ke liye.
 
@@ -874,7 +874,7 @@ docker image inspect --format '{{json .Config.Labels}}' myapp:v1
 
 LABEL application execution ko directly affect nahi karti hai.
 
-## **12. MAINTAINER**
+### **12. MAINTAINER**
 
 **Purpose:** Docker image ke author ki information define karne ke liye.
 
@@ -894,7 +894,7 @@ LABEL org.opencontainers.image.authors="Dinesh Kumar Chauhan"
 
 New Dockerfiles mein MAINTAINER use karne ki zarurat nahi hai.
 
-## **13. USER**
+### **13. USER**
 
 **Purpose:** Docker build ke subsequent RUN commands aur running container ke liye user aur group define karne ke liye.
 
@@ -959,7 +959,7 @@ docker run --user 10001:10001 myapp
 
 **Production best practice:** Dependencies install karne ke baad application ko non-root user se run karo. Ye DevSecOps aur Kubernetes security ke liye bahut important hai.
 
-## **14. VOLUME**
+### **14. VOLUME**
 
 **Purpose:** Container ke andar persistent data ke liye volume mount point declare karna.
 
@@ -1012,7 +1012,7 @@ docker volume inspect app-data
 
 **Important:** Dockerfile mein VOLUME sirf mount point declare karti hai. Named volume ya host directory runtime par configure karte hain. Agar mount specify nahi kiya gaya hai to Docker anonymous volume create kar sakta hai.
 
-## **15. HEALTHCHECK**
+### **15. HEALTHCHECK**
 
 **Purpose:** Running container ke andar application healthy hai ya unhealthy, ye check karne ke liye.
 
@@ -1068,7 +1068,7 @@ HEALTHCHECK NONE
 
 **Important:** Docker HEALTHCHECK automatically unhealthy container ko restart nahi karti hai. Kubernetes/AKS mein separately `livenessProbe`, `readinessProbe` aur `startupProbe` configure karni hoti hain.
 
-## **16. SHELL**
+### **16. SHELL**
 
 **Purpose:** Shell-form instructions execute karne ke liye default shell change karna.
 
@@ -1122,7 +1122,7 @@ SHELL subsequent shell-form RUN, CMD aur ENTRYPOINT instructions ko affect karti
 
 Normal Linux Dockerfile mein SHELL instruction explicitly likhna necessary nahi hai.
 
-## **17. STOPSIGNAL**
+### **17. STOPSIGNAL**
 
 **Purpose:** Container stop karte samay main process ko kaunsa signal send karna hai, ye define karne ke liye.
 
@@ -1165,13 +1165,13 @@ docker stop -t 30 mycontainer
 
 Production applications mein graceful shutdown important hai, especially database connections, API requests aur background workers ke liye.
 
-## **18. ONBUILD**
+### **18. ONBUILD**
 
 **Purpose:** Future child image ke build ke samay automatically instruction execute karne ke liye.
 
 Ye mainly reusable base images banane ke liye use hoti hai.
 
-### **Parent Dockerfile**
+#### **Parent Dockerfile**
 
 ```dockerfile
 FROM python:3.12-slim
@@ -1191,7 +1191,7 @@ Parent image build:
 docker build -t company-python-base:v1 .
 ```
 
-### **Child Dockerfile**
+#### **Child Dockerfile**
 
 ```dockerfile
 FROM company-python-base:v1
@@ -1225,7 +1225,7 @@ Real production mein organization apni standardized base images create kar sakti
 
 Lekin ONBUILD hidden build behavior introduce karti hai, isliye explicit instructions aur multi-stage builds aksar maintain karna easier hota hai.
 
-# **3. Complete Dockerfile instructions cheat sheet**
+## **3. Complete Dockerfile instructions cheat sheet**
 
 | Instruction | Main purpose              | Usage                        |
 | ----------- | ------------------------- | ---------------------------- |
@@ -1248,11 +1248,11 @@ Lekin ONBUILD hidden build behavior introduce karti hai, isliye explicit instruc
 | STOPSIGNAL  | Shutdown signal           | Requirement based            |
 | ONBUILD     | Child build triggers      | Rare                         |
 
-# **4. Production-level Dockerfile writing**
+## **4. Production-level Dockerfile writing**
 
 Ab tak humne individual instructions samjhi hain. Ab dekhte hain ki real applications ke liye Dockerfile kaise likhte hain.
 
-## **Example 1: Python FastAPI application**
+### **Example 1: Python FastAPI application**
 
 **Directory structure:**
 
@@ -1393,7 +1393,7 @@ http://localhost:8000/health
 
 Ye example tumhare FastAPI aur AKS microservices projects mein bhi useful rahega. AKS deployment mein Kubernetes probes separately configure karna. Actual production release ke liye Python dependencies ki tested versions bhi pin karna.
 
-## **Example 2: ReactJS Multi-Stage Dockerfile**
+### **Example 2: ReactJS Multi-Stage Dockerfile**
 
 ```dockerfile
 # Stage 1: Build application
@@ -1425,7 +1425,7 @@ Is approach mein final image ke andar Node.js, npm aur build dependencies nahi j
 
 Maine Vite-based React application assume ki hai, jiska build output `dist` directory mein aata hai. Agar tumhara project Create React App use karta hai to output directory `build` ho sakti hai. Client-side routing ke liye custom Nginx configuration bhi required ho sakti hai.
 
-## **Example 3: Java Maven Multi-Stage Dockerfile**
+### **Example 3: Java Maven Multi-Stage Dockerfile**
 
 ```dockerfile
 # Stage 1: Build Java application
@@ -1464,13 +1464,13 @@ ENTRYPOINT ["java", "-jar", "app.jar"]
 
 Is example mein assume kiya hai ki Maven build se executable `app.jar` generate hoti hai. Actual JAR filename apne `pom.xml` ke according configure karna.
 
-# **5. Docker image layer and caching**
+## **5. Docker image layer and caching**
 
 Dockerfile likhte samay ye concept bahut important hai, especially Azure DevOps CI/CD pipelines mein.
 
 Dependencies can be cachedFrequently changing code
 
-### **Incorrect approach**
+#### **Incorrect approach**
 
 ```dockerfile
 FROM python:3.12-slim
@@ -1484,7 +1484,7 @@ RUN pip install -r requirements.txt
 
 Problem: Agar sirf `main.py` change hui hai, tab bhi dependency installation layer invalidate ho sakti hai.
 
-### **Correct approach**
+#### **Correct approach**
 
 ```dockerfile
 FROM python:3.12-slim
@@ -1502,7 +1502,7 @@ Ab agar application source code change hota hai aur requirements.txt same hai, t
 
 **Benefits:** Faster Docker build, faster CI/CD pipeline aur unnecessary dependency downloads kam.
 
-# **6. Recommended order of Dockerfile instructions**
+## **6. Recommended order of Dockerfile instructions**
 
 Generally tum is order ko follow kar sakte ho:
 
@@ -1544,9 +1544,9 @@ CMD
 
 Ye mandatory order nahi hai. Actual application requirements ke according order change hoga. Har Dockerfile mein sabhi 18 instructions use karna bhi necessary nahi hai.
 
-# **7. Production Dockerfile checklist**
+## **7. Production Dockerfile checklist**
 
-### **Dockerfile production readiness**
+#### **Dockerfile production readiness**
 
 0/14 completed
 
@@ -1580,7 +1580,7 @@ Image ko test karne ke baad ACR mein push karna
 
 &#x20;Copy checklist
 
-# **8. Dockerfile practice roadmap**
+## **8. Dockerfile practice roadmap**
 
 Bhai, tum DevOps Engineer ho, isliye main recommend karunga ki tum in applications ki Dockerfiles khud se likhne ki practice karo.
 
@@ -1597,6 +1597,3 @@ Bhai, tum DevOps Engineer ho, isliye main recommend karunga ki tum in applicatio
 | 9     | PostgreSQL               | Volume, persistent data                 |
 | 10    | Production microservices | Security, optimization, non-root, CI/CD |
 
-Tumhara final objective sirf Docker image build karna nahi hona chahiye, balki **secure, lightweight, reusable, optimized aur production-ready Docker image** build karna hona chahiye.
-
-Official reference: [Dockerfile Instructions Documentation](https://docs.docker.com/reference/dockerfile/?utm_source=chatgpt.com)
