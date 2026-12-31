@@ -220,6 +220,458 @@ docker version
 docker info
 ```
 
+## Containers  
+
+### Container 
+
+**What is a Container?** 
+
+A **container** is a runtime instance of a container image. (A **container** is the live, executing version of the container image.) 
+
+**container** is a **lightweight, isolated execution environment** that runs applications using: 
+
+*   Linux **Namespaces** (isolation) 
+*   **cgroups** (resource control) 
+*   Union file system (layered filesystem) 
+*   **Container runtime (containerd, runc)**  
+
+Most commonly used platform:  Docker 
+
+**Container Runtime Architecture** 
+
+High-level architecture: 
+
+Docker CLI   
+    ↓   
+Docker Engine   
+    ↓   
+containerd   
+    ↓   
+runc   
+    ↓   
+Linux Kernel  
+
+In Kubernetes, container runtime could be: 
+
+*   containerd 
+*   CRI-O 
+
+Orchestration platform: 
+
+Kubernetes 
+  
+**Container Lifecycle** 
+
+| State | Meaning |
+| --- | --- |
+| Created | Ready but not started |
+| Running | Main process active |
+| Paused | CPU frozen |
+| Stopped | Process exited |
+| Restarting | Restart policy active |
+| Dead | Failed removal |
+| Removed | Deleted |
+
+**Container Internals (How It Actually Works)** 
+
+Docker uses **Linux namespaces** internally for container isolation. Docker containers are isolated because Docker combines **Namespaces** and **Cgroups**. 
+
+Namespaces isolate processes, networking, filesystems, hostnames, IPC, and users, making each container appear as if it has its own operating system environment. 
+
+**Namespaces (Isolation Layer)** 
+
+Namespaces isolate: 
+
+| Namespace | Purpose |
+| --- | --- |
+| pid | Isolates process IDs. Each container has its own process tree. |
+| net | Provides separate network interfaces, IP addresses, routing tables, etc. |
+| mnt | Isolates filesystem mount points. |
+| uts | Allows each container to have its own hostname and domain name. |
+| ipc | Isolates inter-process communication resources like shared memory and semaphores. |
+| user | Isolates user and group IDs, allowing UID mapping between container and host. |
+| cgroup | Isolates the view of cgroups (on supported systems). |
+
+ Each container thinks: 
+
+*   It has its own processes 
+*   Its own network 
+*   Its own filesystem 
+
+But actually it shares host kernel. 
+
+**cgroups (Resource Limiting)** 
+
+**cgroups (Control Groups)** is a Linux kernel feature that:  Limits, controls, and monitors resource usage of processes. 
+
+Control Groups manage: 
+
+*   CPU limits 
+*   Memory limits 
+*   Disk I/O 
+*   Network bandwidth 
+
+Example: 
+
+docker run -m 512m --cpus=1 nginx  
+
+Now container cannot exceed: 
+
+*   512MB RAM 
+*   1 CPU core 
+
+**Union File System (Layered Filesystem)** 
+
+Container image consists of layers: 
+
+Base Image (Ubuntu)   
+     ↓   
+App Dependencies   
+     ↓   
+Application Code   
+     ↓   
+Writable Container Layer  
+
+Images are: 
+
+*   Read-only 
+*   Immutable 
+
+Containers: 
+
+*   Add writable top layer 
+
+When container is removed → writable layer deleted. 
+
+**Container vs VM Lifecycle-** 
+
+| Stage | Container | VM |
+| --- | --- | --- |
+| Boot time | Seconds | Minutes |
+| OS boot | No | Yes |
+| Kernel | Shared | Dedicated |
+| Restart | Very fast | Slower |
+| Resource overhead | Low | High |
+
+### cgroup, containerd, runc
+
+**What is cgroups?** 
+
+**cgroups (Control Groups)** is a Linux kernel feature that:  Limits, controls, and monitors resource usage of processes. 
+
+Containers are just processes. cgroups control how much system resources those processes can use. 
+
+**Why cgroups are needed?** 
+
+Without cgroups: 
+
+*   One container could consume 100% CPU 
+*   Could use all memory 
+*   Could crash the host 
+
+With cgroups: 
+
+You can limit: 
+
+*   CPU 
+*   Memory 
+*   Disk I/O 
+*   Network bandwidth 
+*   Number of processes 
+  
+
+**Example** 
+
+docker run -m 512m --cpus=1 nginx  
+
+What happens internally: 
+
+*   cgroup created 
+*   Memory limit set to 512MB 
+*   CPU quota set to 1 core 
+
+If container tries to exceed: 
+
+*   Memory → OOM kill 
+*   CPU → throttled   
+
+**Important Technical Detail** 
+
+cgroups work by: 
+
+*   Grouping processes 
+*   Applying resource limits 
+*   Enforcing via kernel scheduler 
+
+They operate at **kernel level**, not Docker level. 
+
+Docker just configures them.   
+
+**What is runc?** 
+
+**runc** is a low-level container runtime. runc is the engine that converts a container specification into a running process. 
+
+It is responsible for: 
+
+Actually creating and running containers using Linux kernel features. 
+
+It follows: 
+
+*   OCI (Open Container Initiative) standard 
+
+  
+
+**What runc Does Internally** 
+
+When you run a container: 
+
+runc: 
+
+1.  Creates namespaces 
+2.  Applies cgroups 
+3.  Sets up filesystem 
+4.  Starts the main process (PID 1) 
+
+After that: 
+
+runc exits. 
+
+Container keeps running independently. 
+
+Important: 
+
+runc does NOT manage containers continuously. 
+
+It just starts them. 
+
+  
+
+**What is containerd?** 
+
+containerd is a **high-level container runtime**. 
+
+It manages: 
+
+*   Image pulling 
+*   Container lifecycle 
+*   Storage 
+*   Networking 
+*   Snapshot management 
+*   Talking to runc 
+
+It runs as a background daemon. 
+
+  
+
+**Why containerd Exists?** 
+
+Originally, Docker did everything. 
+
+Then architecture was split: 
+
+Docker → containerd → runc 
+
+containerd handles management. 
+
+runc handles execution. 
+
+  
+
+**In Kubernetes** 
+
+     Kubernetes does NOT talk to Docker directly anymore. 
+
+It talks to: 
+
+*   containerd 
+*   CRI-O 
+
+Because Kubernetes uses CRI (Container Runtime Interface). 
+
+  
+
+**Full Execution Flow (Very Important)** 
+
+When you run: 
+
+docker run nginx  
+
+Here is what happens internally: 
+
+Docker CLI   
+   ↓   
+Docker Engine   
+   ↓   
+containerd   
+   ↓   
+runc   
+   ↓   
+Linux Kernel (namespaces + cgroups)   
+   ↓   
+Container Process Starts  
+
+Breakdown: 
+
+1.  Docker CLI sends request 
+2.  containerd manages image + container metadata 
+3.  containerd calls runc 
+4.  runc: 
+
+*   Creates namespaces 
+*   Applies cgroups 
+*   Sets up root filesystem 
+*   Starts process 
+
+6.  runc exits 
+7.  containerd monitors container 
+
+  
+
+**Relationship Between All Three** 
+
+| Component | Role |
+| --- | --- |
+| cgroups | Resource control |
+| runc | Low-level container executor |
+| containerd | Container lifecycle manager |
+
+Think like this: 
+
+*   cgroups → Resource police 
+*   runc → Container starter 
+*   containerd → Container manager 
+
+  
+
+**Deep Production Insight** 
+
+If container crashes: 
+
+*   containerd detects exit 
+*   Restart policy applied 
+*   runc called again 
+*   New container process started 
+
+In Kubernetes: 
+
+*   kubelet talks to containerd 
+*   containerd calls runc 
+*   cgroups enforce limits 
+
+cgroups are Linux kernel mechanisms that limit and control resource usage of container processes.  
+
+runc is a low-level OCI-compliant runtime that creates containers using namespaces and cgroups.  
+
+containerd is a higher-level daemon that manages container lifecycle, images, and execution by invoking runc underneath.
+
+## Docker Image
+
+### Docker Image
+
+**What is a Docker Image?** 
+
+A **Docker image** is a **read-only, immutable template** used to create containers. It contains everything required to run an application: 
+
+*   Application code 
+*   Runtime (Node.js, Java, etc.) 
+*   System libraries 
+*   Dependencies 
+*   Configuration (default ENV, files) 
+
+**In simple terms:** 
+
+A Docker image is a **blueprint**, and a container is the **running instance** of that blueprint. 
+
+**How Docker Image Works** 
+
+When you run: 
+
+docker run nginx  
+
+*   Docker pulls the image (if not present) 
+*   Creates a container from that image 
+*   Starts the application   
+
+**Structure of a Docker Image** 
+
+A Docker image is built using **layers**: 
+
+Base OS (Ubuntu / Alpine)   
+        ↓   
+Runtime (Node / Python / Nginx)   
+        ↓   
+Dependencies   
+        ↓   
+Application code  
+
+ Each instruction in a Dockerfile creates a new layer   
+
+**Example Dockerfile** 
+
+FROM nginx:latest   
+COPY . /usr/share/nginx/html   
+EXPOSE 80  
+
+This creates an image that: 
+
+*   Uses Nginx base image 
+*   Adds your app files 
+*   Runs on port 80 
+
+**Key Characteristics** 
+
+**Immutable** 
+
+*   Cannot be changed after creation 
+*   Any change → new image version 
+
+**Portable** 
+
+*   Runs same everywhere (dev, test, prod) 
+
+**Layered** 
+
+*   Efficient storage and caching 
+
+**Versioned** 
+
+nginx-app:v1   
+nginx-app:v2  
+
+**Image vs Container** 
+
+| Feature | Image | Container |
+| --- | --- | --- |
+| Nature | Static | Running |
+| State | Read-only | Writable |
+| Purpose | Blueprint | Execution |
+
+  
+
+**Where Images Are Stored** 
+
+Images are stored in registries like: 
+
+*   Docker Hub 
+*   Azure Container Registry (ACR) 
+*   Amazon ECR 
+*   GCR 
+
+  
+
+**Common Commands** 
+
+docker build -t myapp:v1 .   
+docker images   
+docker pull nginx   
+docker push myapp:v1  
+  
+
+**Interview Answer** 
+
+A Docker image is a lightweight, immutable, and portable template that contains application code, runtime, dependencies, and configuration required to run a container.”
+
+
 ## Dockerfile 
 
 ### Dockerfile kya hoti hai?
@@ -1661,20 +2113,6 @@ Bhai, tum DevOps Engineer ho, isliye main recommend karunga ki tum in applicatio
 | 9     | PostgreSQL               | Volume, persistent data                 |
 | 10    | Production microservices | Security, optimization, non-root, CI/CD |
 
-
-
-## Images & Containers
-
-### Build and run
-
-Build an image with a unique version tag, then run it with the intended port mappings and runtime configuration.
-
-#### Example
-
-```bash
-docker build -t myapp:1.0 .
-docker run --name myapp -p 8080:8000 myapp:1.0
-```
 
 ## Networking & Storage
 
