@@ -564,7 +564,7 @@ runc is a low-level OCI-compliant runtime that creates containers using namespac
 
 containerd is a higher-level daemon that manages container lifecycle, images, and execution by invoking runc underneath.
 
-## Docker Image
+## Docker Images
 
 ### Docker Image
 
@@ -670,6 +670,529 @@ docker push myapp:v1  
 **Interview Answer** 
 
 A Docker image is a lightweight, immutable, and portable template that contains application code, runtime, dependencies, and configuration required to run a container.”
+### Docker Image Layers
+
+**Docker Image Layers -** 
+
+A **Docker image** is built as a **stack of layers**. Each instruction in your Dockerfile creates a new layer, and Docker caches these layers to speed up builds and reduce image size. 
+
+  
+
+**How Image Layers Work** 
+
+**Layer creation instructions** 
+
+FROM node:18   
+WORKDIR /app   
+COPY package.json .   
+RUN npm install   
+COPY . .   
+CMD \["node", "app.js"\]  
+
+**What happens:** 
+
+*   FROM → base layer (OS + Node runtime) 
+*   WORKDIR → metadata layer 
+*   COPY package.json → new layer 
+*   RUN npm install → dependency layer 
+*   COPY . . → app code layer 
+*   CMD → metadata layer 
+
+Layer 6: CMD   
+Layer 5: App code   
+Layer 4: Dependencies (npm install)   
+Layer 3: package.json   
+Layer 2: WORKDIR   
+Layer 1: Base image  
+
+Layers are **immutable** and **reused via cache**. 
+
+**Why Layers Matter** 
+
+*   **Faster builds** (cache reuse) 
+*   **Smaller downloads** (shared layers) 
+*   **Efficient CI/CD pipelines** 
+
+  
+
+**Layer Caching (Critical Concept)** 
+
+Docker reuses layers if nothing changed **above that layer**. 
+
+**Bad order (breaks cache often)** 
+
+COPY . .   
+RUN npm install  
+
+Any code change invalidates cache → dependencies reinstall every time 
+
+  
+
+**Good order (cache optimized)** 
+
+COPY package.json .   
+RUN npm install   
+COPY . .  
+
+ Dependencies cached unless package.json changes 
+
+  
+
+**Layer Sharing (Optimization Insight)** 
+
+If two images use same base: 
+
+Image A → node:18 + app1   
+Image B → node:18 + app2  
+
+Base layer reused → faster pulls 
+
+  
+
+**Inspect Layers** 
+
+docker history <image-name>  
+
+ Shows: 
+
+*   Layer size 
+*   Commands used 
+
+  
+
+**Common Mistakes** 
+
+*   ❌ Copying entire project early 
+*   ❌ Large base images (Ubuntu full) 
+*   ❌ Too many RUN layers 
+*   ❌ Secrets in image 
+*   ❌ No cleanup → huge image size 
+
+  
+
+**Interview Answer** 
+
+Docker images are built in layers where each instruction creates a new immutable layer. Efficient layer management involves optimizing instruction order to leverage caching, minimizing layers, using lightweight base images, and applying multi-stage builds to reduce final image size. 
+
+**Final Insight** 
+
+*   Layers = **performance + optimization core** 
+*   Order of Dockerfile = **build speed** 
+*   Multi-stage = **production standard**
+
+## Docker Image Vulnerabilities
+
+### Docker Image Vulnerability 
+
+A **Docker image vulnerability** is a **security weakness** present in: 
+
+·        Base image 
+
+·        OS packages 
+
+·        Application dependencies 
+
+·        Image configuration 
+
+These vulnerabilities can be exploited when the container is running. 
+
+  
+
+**Types of Docker Image Vulnerabilities** 
+
+**Outdated Base Image Vulnerability** 
+
+·        Old base images contain **known CVEs** 
+
+·        Example: old Ubuntu, Node, Java images 
+
+Bad: 
+
+FROM ubuntu:18.04  
+
+Good: 
+
+FROM ubuntu:22.04  
+
+  
+
+**OS-Level Package Vulnerabilities** 
+
+·        Packages like: 
+
+o   openssl 
+
+o   libc 
+
+o   bash 
+
+o   curl 
+
+ Unpatched packages = **High / Critical vulnerabilities** 
+
+  
+
+**Application Dependency Vulnerabilities** 
+
+·        Node.js → npm packages 
+
+·        Python → pip packages 
+
+·        Java → Maven / Gradle libs 
+
+Example: 
+
+·        log4j 
+
+·        lodash 
+
+·        express 
+
+  
+
+**Running Container as Root (Privilege Issue)** 
+
+·        By default, containers run as **root** 
+
+·        If compromised → attacker gets full access inside container 
+
+Risk: 
+
+o   Privilege escalation 
+
+o   Container breakout 
+
+Fix: 
+
+RUN adduser -D appuser USER appuser  
+
+  
+
+**Secrets Stored Inside Image** 
+
+·        Passwords 
+
+·        API keys 
+
+·        Tokens 
+
+Bad: 
+
+ENV DB\_PASSWORD=admin123  
+
+Best Practice: 
+
+o   Azure Key Vault 
+
+o   Kubernetes Secrets 
+
+o   Runtime environment variables 
+
+
+**Unnecessary Tools Installed** 
+
+·        Tools like: 
+
+o   vim 
+
+o   wget 
+
+o   curl 
+
+o   netcat 
+
+o   ssh 
+
+Attackers use them for: 
+
+·        Lateral movement 
+
+·        Data exfiltration 
+
+  
+
+**Exposed Unnecessary Ports** 
+
+·        Extra ports increase attack surface 
+
+Bad: 
+
+EXPOSE 22  
+
+  
+
+**Misconfigured File & Directory Permissions** 
+
+·        Writable system files 
+
+·        Docker socket exposed 
+
+Example: 
+
+·        /var/run/docker.sock 
+
+·        /etc/passwd 
+
+  
+
+**Large Image Size Vulnerability** 
+
+·        More layers = more attack surface 
+
+·        Harder to scan & patch 
+
+  
+
+**Docker Image Vulnerability Scanning Tools** 
+
+**🔸** **Trivy (Most Used)** 
+
+trivy image nginx:latest 
+
+**🔸** **Docker Scout** 
+
+**🔸** **Snyk** 
+
+**🔸** **Grype** 
+
+**🔸** **Anchore** 
+
+  
+
+**Summary (Short Notes)** 
+
+·        Docker image ≠ safe by default 
+
+·        Vulnerabilities exist at **multiple layers** 
+
+·        Image scanning is mandatory 
+
+·        Security should be part of **CI/CD**
+
+### What is a CVE? 
+
+**What is a CVE?** 
+
+A **Common Vulnerabilities and Exposures (CVE)** is a standardized identifier for a **publicly known security vulnerability**. 
+
+Each issue gets a unique ID like:  CVE-2024-12345 
+
+This makes it easy to track, discuss, and remediate vulnerabilities across systems. 
+
+In Docker, CVEs are typically found in **container images**. 
+
+When you pull an image like: 
+
+node:18  
+
+It includes: 
+
+*   Base OS (Ubuntu, Alpine, etc.) 
+*   System packages (openssl, libc, etc.) 
+*   Runtime (Node.js) 
+
+If any of these components have known vulnerabilities, they will be assigned CVEs. 
+
+  
+
+**Why it matters** 
+
+Even if your application code is secure: 
+
+*   An outdated base image 
+*   Or vulnerable system libraries 
+
+can expose your container to attacks. 
+
+  
+
+**How to scan Docker images for CVEs** 
+
+**1\. Docker built-in scanning** 
+
+docker scan <image>  
+
+**2\. Common industry tools** 
+
+*   **Trivy** (very popular, fast) 
+*   **Clair** 
+*   **Anchore** 
+
+Example: 
+
+trivy image node:18  
+
+  
+
+**What the scan output shows** 
+
+*   CVE ID 
+*   Severity (LOW / MEDIUM / HIGH / CRITICAL) 
+*   Affected package 
+*   Fix availability 
+
+  
+
+**How to fix CVEs in Docker images** 
+
+**Best practices:** 
+
+1.  **Use updated base images** node:18 → node:18-alpine  
+2.  **Update packages inside Dockerfile** apt-get update && apt-get upgrade -y  
+3.  **Use minimal images** 
+
+*   Alpine 
+*   Distroless 
+
+5.  **Integrate scanning in CI/CD pipelines** 
+
+*   Block builds if HIGH/CRITICAL vulnerabilities are found 
+
+  
+
+**DevOps Interview** 
+
+We integrate Trivy into our CI/CD pipeline to scan Docker images for CVEs and fail the build if critical vulnerabilities are detected. 
+
+  
+
+**Summary** 
+
+*   CVE = publicly known security vulnerability 
+*   In Docker → mostly inside base images and dependencies 
+*   Detect using scanners 
+*   Fix by updating, patching, and minimizing images
+
+### Docker Scout
+
+**Docker Scout** 
+
+Docker Scout is a **container image security and supply chain analysis tool** provided by Docker. It continuously scans container images for: 
+
+*   Known vulnerabilities (CVEs) 
+*   Outdated base images 
+*   Security policy violations 
+*   Supply chain risks 
+*   Dependency issues 
+
+It provides **actionable remediation recommendations**, such as upgrading to a newer base image version with fewer vulnerabilities. 
+
+**How Docker Scout Works** 
+
+Build Image → Scan Image → Analyze Vulnerabilities →   
+Evaluate Policies → Generate Recommendations 
+
+Docker Scout uses vulnerability databases and Software Bill of Materials (SBOM) to identify security issues in your images. 
+
+**Prerequisites** 
+
+*   Docker Desktop (latest version recommended) 
+*   Docker CLI installed 
+*   Docker Hub account (optional but recommended) 
+*   Access to a CI/CD platform (GitHub Actions, Azure DevOps, Jenkins, etc.) 
+
+**Step 1: Enable Docker Scout** 
+
+Verify Docker Scout is installed: 
+
+docker scout version  
+
+Login to Docker: 
+
+docker login  
+
+**Step 2: Build an Image** 
+
+docker build -t myapp:v1 .  
+
+**Step 3: Scan the Image** 
+
+Quick vulnerability scan: 
+
+docker scout quickview myapp:v1  
+
+Detailed vulnerability report: 
+
+docker scout cves myapp:v1  
+
+Recommendations for base image updates: 
+
+docker scout recommendations myapp:v1 
+
+**Step 4: Compare Images** 
+
+Compare vulnerabilities between two images: 
+
+docker scout compare myapp:v1 myapp:v2  
+
+**Step 5: Evaluate Policies** 
+
+Check image against Docker Scout policies: 
+
+docker scout policy evaluate myapp:v1  
+
+Example policies: 
+
+*   No Critical vulnerabilities 
+*   No High vulnerabilities 
+*   Approved base images only 
+*   Maximum image age 
+
+**Step 6: Generate SBOM** 
+
+docker scout sbom myapp:v1  
+
+This generates a Software Bill of Materials containing all packages and dependencies inside the image. 
+
+  
+
+**CI/CD Integration Example** 
+
+**GitHub Actions** 
+
+\- name: Build Image   
+  run: docker build -t myapp:${{ github.sha }} .  
+
+\- name: Docker Scout Scan   
+  uses: docker/scout-action@v1   
+  with:   
+    image: myapp:${{ github.sha }}   
+    command: cves  
+
+You can fail the pipeline if Critical vulnerabilities are detected. 
+
+  
+
+**Benefits of Docker Scout** 
+
+✅ Continuous vulnerability scanning 
+
+✅ Supply chain visibility 
+
+✅ SBOM generation 
+
+✅ Policy enforcement 
+
+✅ Base image recommendations 
+
+✅ CI/CD integration 
+
+✅ Faster remediation of security issues 
+
+**What is Docker Scout?** 
+
+Docker Scout is Docker's security and supply chain analysis service that scans container images for vulnerabilities, generates SBOMs, enforces security policies, and provides remediation recommendations to secure containerized applications before they reach production. 
+
+**Common Docker Scout commands** 
+
+docker scout quickview nginx:latest   
+docker scout cves nginx:latest   
+docker scout recommendations nginx:latest   
+docker scout policy evaluate nginx:latest   
+docker scout compare image1 image2   
+docker scout sbom nginx:latest  
+
+This is usually enough for both interviews and implementing Docker image security in a DevSecOps pipeline.
 
 
 ## Dockerfile 
