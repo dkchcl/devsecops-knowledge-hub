@@ -220,26 +220,9 @@ docker version
 docker info
 ```
 
-## Dockerfile Instructions
+## Dockerfile 
 
-### FROM and WORKDIR
-
-FROM sets the base image for a stage; WORKDIR establishes the working directory for later instructions.
-
-### COPY, ADD and RUN
-
-COPY adds build context files; ADD also supports certain additional source types; RUN executes build-time commands.
-
-### CMD and ENTRYPOINT
-
-ENTRYPOINT defines the executable; CMD provides default commands or arguments. Prefer exec form.
-
-### ARG, ENV and EXPOSE
-
-ARG supplies build-time values; ENV sets environment variables; EXPOSE documents intended container ports. Do not pass secrets via build arguments.
-
-
-## 1. Dockerfile kya hoti hai?
+### Dockerfile kya hoti hai?
 
 Dockerfile ek text file hoti hai, jisme Docker Image build karne ke liye step-by-step instructions likhi jaati hain.
 
@@ -253,7 +236,7 @@ Dockerfile instructions mainly do phases mein kaam karti hain:
 
 Kuch instructions jaise `ENV`, `USER` aur `WORKDIR` dono phases ko affect karti hain.
 
-## 2. All Dockerfile Instructions
+## Dockerfile Instructions
 
 ### 01. FROM
 
@@ -1306,7 +1289,7 @@ Real production mein organization apni standardized base images create kar sakti
 
 Lekin ONBUILD hidden build behavior introduce karti hai, isliye explicit instructions aur multi-stage builds aksar maintain karna easier hota hai.
 
-## 3. Complete Dockerfile instructions cheat sheet
+### Complete Dockerfile instructions cheat sheet
 
 | Instruction | Main purpose              | Usage                        |
 | ----------- | ------------------------- | ---------------------------- |
@@ -1329,11 +1312,11 @@ Lekin ONBUILD hidden build behavior introduce karti hai, isliye explicit instruc
 | STOPSIGNAL  | Shutdown signal           | Requirement based            |
 | ONBUILD     | Child build triggers      | Rare                         |
 
-## 4. Production-level Dockerfile writing
+### Production-level Dockerfile writing
 
 Ab tak humne individual instructions samjhi hain. Ab dekhte hain ki real applications ke liye Dockerfile kaise likhte hain.
 
-### Example 1: Python FastAPI application
+#### Example 1: Python FastAPI application
 
 **Directory structure:**
 
@@ -1474,7 +1457,7 @@ http://localhost:8000/health
 
 Ye example tumhare FastAPI aur AKS microservices projects mein bhi useful rahega. AKS deployment mein Kubernetes probes separately configure karna. Actual production release ke liye Python dependencies ki tested versions bhi pin karna.
 
-### **Example 2: ReactJS Multi-Stage Dockerfile**
+#### **Example 2: ReactJS Multi-Stage Dockerfile**
 
 ```dockerfile
 # Stage 1: Build application
@@ -1506,7 +1489,7 @@ Is approach mein final image ke andar Node.js, npm aur build dependencies nahi j
 
 Maine Vite-based React application assume ki hai, jiska build output `dist` directory mein aata hai. Agar tumhara project Create React App use karta hai to output directory `build` ho sakti hai. Client-side routing ke liye custom Nginx configuration bhi required ho sakti hai.
 
-### **Example 3: Java Maven Multi-Stage Dockerfile**
+#### **Example 3: Java Maven Multi-Stage Dockerfile**
 
 ```dockerfile
 # Stage 1: Build Java application
@@ -1545,7 +1528,7 @@ ENTRYPOINT ["java", "-jar", "app.jar"]
 
 Is example mein assume kiya hai ki Maven build se executable `app.jar` generate hoti hai. Actual JAR filename apne `pom.xml` ke according configure karna.
 
-## **5. Docker image layer and caching**
+### Docker image layer and caching**
 
 Dockerfile likhte samay ye concept bahut important hai, especially Azure DevOps CI/CD pipelines mein.
 
@@ -1583,7 +1566,7 @@ Ab agar application source code change hota hai aur requirements.txt same hai, t
 
 **Benefits:** Faster Docker build, faster CI/CD pipeline aur unnecessary dependency downloads kam.
 
-## **6. Recommended order of Dockerfile instructions**
+### Recommended order of Dockerfile instructions**
 
 Generally tum is order ko follow kar sakte ho:
 
@@ -1625,7 +1608,7 @@ CMD
 
 Ye mandatory order nahi hai. Actual application requirements ke according order change hoga. Har Dockerfile mein sabhi 18 instructions use karna bhi necessary nahi hai.
 
-## **7. Production Dockerfile checklist**
+### Production Dockerfile checklist**
 
 #### **Dockerfile production readiness**
 
@@ -1661,7 +1644,7 @@ Image ko test karne ke baad ACR mein push karna
 
 &#x20;Copy checklist
 
-## **8. Dockerfile practice roadmap**
+### Dockerfile practice roadmap**
 
 Bhai, tum DevOps Engineer ho, isliye main recommend karunga ki tum in applications ki Dockerfiles khud se likhne ki practice karo.
 
