@@ -564,6 +564,1082 @@ runc is a low-level OCI-compliant runtime that creates containers using namespac
 
 containerd is a higher-level daemon that manages container lifecycle, images, and execution by invoking runc underneath.
 
+## Docker Commands
+
+### All Docker Commands
+
+**Docker Container Interaction —**  
+
+| Command | Purpose / Description | Example |
+| --- | --- | --- |
+| docker start <container> | Starts a stopped container | docker start my_container |
+| docker stop <container> | Stops a running container | docker stop my_container |
+| docker pause <container> | Pauses all processes in a container | docker pause my_container |
+| docker unpause <container> | Resumes a paused container | docker unpause my_container |
+| docker restart <container> | Restarts a container | docker restart my_container |
+| docker wait <container> | Blocks until container exits, then returns its exit code | docker wait my_container |
+| docker export <container> | Exports container’s filesystem as a .tar archive | docker export my_container > my_container.tar |
+| docker attach <container> | Attaches your terminal to a running container | docker attach my_container |
+| docker commit -m "msg" -a "author" <container> <image> | Saves container state as a new image with metadata | docker commit -m "Updated config" -a "Alice" my_container alice/custom_image:v1 |
+| docker logs -ft <container> | Shows logs with timestamps; follows log output | docker logs -ft my_container |
+| docker exec -it <container> <command> | Executes a command inside the container interactively | docker exec -it my_container bash docker exec -it my_container ./script.sh |
+| docker commit <container> <image> | Creates a new image from container (without metadata) | docker commit my_container my_new_image |
+| docker create <image> | Creates a container from an image (does not start it) | docker create ubuntu |
+| docker rename <old_name> <new_name> | Renames a container | docker rename web_temp web_prod |
+
+   
+ 
+
+**Notes:** 
+
+*   **docker start** is for previously stopped containers (it doesn’t create one). 
+*   **docker create** prepares a container but **doesn’t run it**. 
+*   **docker run** = create + start in one step. 
+*   **docker commit** is useful for snapshotting changes made inside a container. 
+
+**Docker Container Inspection —**  
+
+| Command | Description | Example |
+| --- | --- | --- |
+| docker ps | Lists running containers only | docker ps |
+| docker ps -a | Lists all containers (running + stopped) | docker ps -a |
+| docker diff <container> | Shows changes in container’s filesystem since creation | docker diff my_container |
+| docker top <container> | Lists running processes inside a container | docker top my_container |
+| docker inspect <container> | Shows low-level JSON details of container (env, IP, mounts, etc.) | docker inspect my_container |
+| docker logs <container> | Displays logs from container’s stdout/stderr | docker logs my_container |
+| docker stats <container> | Real-time CPU, memory, and network usage of container | docker stats my_container |
+
+  
+
+**Pro Tip:** 
+
+To inspect only a **specific field**, use \--format. For example: 
+
+docker inspect --format='{{.NetworkSettings.IPAddress}}' my\_container  
+
+ _Gets just the container's IP address._ 
+
+**Docker Registry/Image Commands —**  
+
+| Command | Description | Example |
+| --- | --- | --- |
+| docker image ls | Lists all images on your system | docker image ls |
+| docker image rm <image> | Removes a Docker image | docker image rm mysql |
+| docker tag <image> <tag> | Adds a new tag to an image | docker tag ubuntu:latest myubuntu:v1 |
+| docker history <image> | Shows image layer history | docker history ubuntu |
+| docker inspect <image> | Shows detailed info about an image in JSON format | docker inspect ubuntu |
+
+**Clean Up Commands:** 
+
+| Command | Description | Example |
+| --- | --- | --- |
+| docker image prune | Clears unused images, Deletes all dangling (unused) images | docker image prune |
+| docker image prune -a | Clears all images not used by any containers | docker image prune -a |
+| docker system prune | Removes all stopped containers, unused networks, dangling images, and build cache | docker system prune |
+| docker image rm image | Removes a specific image | docker image rm myimage |
+| docker rm container docker rm container --force | Removes a running container Removes container forcefully | docker rm mycontainer docker rm mycontainer --force |
+| docker swarm leave | Leaves the current swarm | docker swarm leave |
+| docker stack rm stackname | Removes a swarm stack | docker stack rm mystack |
+| docker volume rm $(docker volume ls -f dangling=true -q) | Removes all dangling volumes | docker volume rm $(docker volume ls -f dangling=true -q) |
+| docker rm $(docker ps -a ) | Removes all stopped containers | docker rm $(docker ps -a -q) |
+| docker kill $(docker ps -q) | Stops all running containers | docker kill $(docker ps -q) |
+
+ docker rmi -f $(docker images -aq)                       Remove All docker Images                                
+
+| docker system df | Shows disk usage by images, containers, volumes, and build cache |
+| --- | --- |
+| docker system prune | Removes all unused containers, networks, images (dangling), and build cache |
+| docker container prune | Removes all stopped containers |
+| docker volume prune | Removes all unused Docker volumes |
+
+**Manage Images Commands:** 
+
+| Command | Description | Example |
+| --- | --- | --- |
+| docker image ls | Lists all Docker images | docker image ls |
+| docker image rm mysql | Removes an image (example: mysql) | docker image rm mysql |
+| docker tag image tag | Tags an image | docker tag ubuntu:latest myubuntu:v1 |
+| docker history image | Displays the history of an image | docker history nginx |
+| docker inspect image | Shows low-level information about an image | docker inspect ubuntu |
+|  |  |  |
+
+**Service Commands with Examples:** 
+
+| Command | Description | Example |
+| --- | --- | --- |
+| docker service ls | Lists all services running in a swarm | docker service ls |
+| docker stack services stackname | Lists all running services in a stack | docker stack services mystack |
+| docker service ps servicename | Lists the tasks of a specific service | docker service ps myservice |
+| docker service update servicename | Updates a service | docker service update myservice |
+| docker service create image | Creates a new service | docker service create nginx |
+| docker service scale servicename=10 | Scales one or more replicated services | docker service scale myservice=10 |
+| docker service logs stackname servicename | Lists all logs for a service | docker service logs mystack myservice |
+
+**Docker Monitoring, Export, and Cleanup Commands-** 
+
+**Monitoring & Events** 
+
+| Command | Description |
+| --- | --- |
+| docker stats | Displays real-time container resource usage (CPU, memory, network) |
+| docker top <container> | Shows running processes inside a specific container |
+| docker events | Streams real-time Docker events (start, stop, kill, etc.) |
+
+**Image & Container Export/Import** 
+
+| Command | Description |
+| --- | --- |
+| docker history <image> | Shows image layer history (with commands used) |
+| docker save -o <file.tar> <image> | Exports a Docker image to a .tar archive |
+| docker load -i <file.tar> | Imports an image from a saved .tar archive |
+| docker export <container_id> | Exports the container's file system as a .tar archive (no image history) |
+| docker import <file.tar> | Imports a .tar archive as a new image (used with export) |
+
+**Save Command** 
+
+*   **Description:**   
+    Saves a Docker image to a **.tar** archive file. Useful for transferring or backing up images without using a registry. 
+
+*   **Usage:**   
+    docker save -o <output-file.tar> <image>:<tag> 
+
+*   **Example:**   
+         docker save -o myapp.tar myapp:1.0   
+    This saves the image myapp:1.0 into a file named myapp.tar.
+
+### Docker Pull
+**Docker Pull Command** 
+
+The docker pull command is used to **download Docker images** from a container registry like **Docker Hub**. 
+
+  
+
+**Syntax:** 
+
+docker pull <image-name>:<tag>  
+
+*   image-name = Name of the image (e.g. ubuntu, nginx) 
+*   tag = Version or label of the image (e.g. latest, 1.22) 
+
+  
+
+**Example:** 
+
+docker pull ubuntu:latest  
+
+This pulls the latest version of the **Ubuntu** image from Docker Hub. 
+
+  
+
+**More Examples:** 
+
+docker pull nginx:1.25     # Pulls NGINX version 1.25   
+docker pull redis          # Pulls the latest Redis image   
+docker pull python:3.11    # Pulls Python 3.11 image
+
+### Docker Run
+**Docker run Command —**  
+
+To **create and start a container** from a specified Docker image with optional commands, arguments, and configurations. 
+
+**Basic Syntax** 
+
+**docker run \[OPTIONS\] IMAGE \[COMMAND\] \[ARGUMENTS...\]** 
+
+| Element | Description |
+| --- | --- |
+| docker run | Constant CLI to start a container |
+| IMAGE | Name of Docker image (e.g. nginx, ubuntu) |
+| COMMAND (optional) | Command to run in the container |
+| ARGUMENTS (optional) | Arguments passed to that command |
+
+_Only IMAGE is required, rest are optional._ 
+
+  
+
+**Common Flags for docker run** 
+
+| Flag | Description | Example |
+| --- | --- | --- |
+| -d, --detach | Runs container in background | docker run -d nginx |
+| -it | Interactive terminal session | docker run -it ubuntu bash |
+| --name | Assigns name to container | docker run --name mynginx nginx |
+| -p, --publish | Port mapping (host:container) | docker run -p 8080:80 nginx |
+| -e, --env | Set env vars inside container | docker run -e MY_VAR=123 ubuntu |
+| --env-file | Load env vars from file | docker run --env-file .env myapp |
+| -v, --volume | Mount host directory | docker run -v /host/data:/data ubuntu |
+|  |  |  |
+
+  
+
+**Usage Examples** 
+
+**Simple Run** 
+
+docker run ubuntu  
+
+**Interactive Shell** 
+
+docker run -it ubuntu bash  
+
+**Port Mapping** 
+
+docker run -d -p 8080:80 nginx   
+\# Access at [http://localhost:8080](http://localhost:8080/)  
+
+**Named Container** 
+
+docker run --name webserver nginx  
+
+**Environment Variable** 
+
+docker run -e APP\_ENV=prod myapp  
+
+**From Env File** 
+
+docker run --env-file .env myapp  
+
+**Mount Volume** 
+
+docker run -v /host/data:/data ubuntu  
+
+**Docker Run Example —**  
+
+docker run -d \\ 
+
+  -it \\ 
+
+  -p 8080:80 \\ 
+
+  --name mynginx \\ 
+
+  -e ENV=production \\ 
+
+  --env-file ./config.env \\ 
+
+  -v /home/user/html:/usr/share/nginx/html \\ 
+
+  --hostname webhost \\ 
+
+  --label project=frontend \\ 
+
+  --network my-network \\ 
+
+  --read-only \\ 
+
+  --workdir /usr/share/nginx/html \\ 
+
+  nginx 
+
+  
+
+**Example explanation Line-by-Line:** 
+
+| Flag | Meaning |
+| --- | --- |
+| -d | Run container in background (detached mode) |
+| -p 8080:80 | Map host port 8080 → container port 80 |
+| --name mynginx | Give container a custom name |
+| -e ENV=production | Set environment variable ENV |
+| --env-file ./config.env | Load more env vars from file |
+| -v /home/user/html:/usr/share/nginx/html | Mount host directory into container |
+| --hostname webhost | Assign a custom hostname |
+| --label project=frontend | Add metadata label |
+| --network my-network | Connect to user-defined Docker network |
+| --read-only | Run container with read-only file system |
+| --workdir /usr/share/nginx/html | Set default working directory |
+| nginx | Image name used to run the container |
+
+### Docker Commit
+**What is Docker Commit?** 
+
+docker commit creates a **new Docker image** from the current state of a container (running or stopped). 
+
+It captures: 
+
+*   File changes 
+*   Installed packages 
+*   Configuration updates 
+*   Modified files 
+
+In simple words: 
+
+It converts a container’s current filesystem into a reusable image. 
+
+  
+
+**How Docker Commit Works Internally** 
+
+Docker uses a **layered filesystem (Union File System)**. 
+
+When you run a container: 
+
+*   Base image → Read-only layers 
+*   Container layer → Writable layer on top 
+
+When you run: 
+
+docker commit <container> <new-image>  
+
+Docker: 
+
+1.  Takes the container’s writable layer 
+2.  Converts it into a new image layer 
+3.  Combines it with the original base layers 
+
+**Visual Flow:** 
+
+Base Image (Ubuntu)   
+        ↓   
+Writable Container Layer (apt install nginx)   
+        ↓   
+docker commit   
+        ↓   
+New Image (Ubuntu + nginx)  
+
+  
+
+**Syntax** 
+
+docker commit \[OPTIONS\] CONTAINER \[REPOSITORY\[:TAG\]\]  
+
+**Parameters:** 
+
+*   **CONTAINER** → Container ID or name 
+*   **REPOSITORY** → New image name 
+*   **TAG** → Optional version tag 
+
+  
+
+**Practical Example-** 
+
+**Step 1: Run container** 
+
+docker run -it ubuntu bash  
+
+**Step 2: Install software inside container** 
+
+apt update   
+apt install nginx  
+
+**Step 3: Exit container** 
+
+exit  
+
+**Step 4: Commit the container** 
+
+docker commit my\_ubuntu custom\_ubuntu:nginx\_v1  
+
+Now a new image is created: 
+
+custom\_ubuntu:nginx\_v1  
+
+  
+
+**Important Options-** 
+
+**\-a, --author** 
+
+Adds author metadata to the image. 
+
+docker commit -a "Amit Verma" my\_container myimage:v1  
+
+  
+
+**\-m, --message** 
+
+Adds a commit message (for documentation). 
+
+docker commit -m "Installed nginx and curl" my\_container myimage:v2  
+
+  
+
+**\-c, --change** 
+
+Applies Dockerfile instructions during commit. 
+
+Example: 
+
+docker commit -c 'CMD \["nginx", "-g", "daemon off;"\]' my\_container myimage:v3  
+
+Supported instructions: 
+
+*   CMD 
+*   ENTRYPOINT 
+*   ENV 
+*   EXPOSE 
+*   LABEL 
+*   USER 
+*   WORKDIR 
+
+  
+
+**\--pause (Default: true)** 
+
+Pauses the container during commit to maintain filesystem consistency. 
+
+docker commit --pause=false my\_container myimage:v4  
+
+  
+
+**\--platform** 
+
+Specifies platform (used mainly in multi-architecture environments like amd64, arm64). 
+
+  
+
+**What Docker Commit Does NOT Capture** 
+
+Very important: 
+
+Docker commit does NOT save: 
+
+*   Running processes 
+*   Mounted volumes data 
+*   Network configurations 
+*   External storage 
+*   Environment outside container filesystem 
+
+It only captures the container’s writable filesystem layer. 
+
+  
+
+**Docker Commit vs Dockerfile-** 
+
+| Docker Commit | Dockerfile |
+| --- | --- |
+| Manual process | Automated build |
+| Not reproducible | Fully reproducible |
+| No version control | Version-controlled |
+| Not ideal for production | Best practice for production |
+| Good for debugging | Good for CI/CD |
+
+  
+
+**Industry Best Practice** 
+
+In production environments: 
+
+*   docker commit is rarely used 
+*   Dockerfile is the recommended approach 
+*   CI/CD pipelines build images automatically
+
+### Docker Build
+**What is docker build?** 
+
+The docker build command is used to create a **custom Docker image** from a **Dockerfile**. 
+
+It: 
+
+*   Reads instructions from a Dockerfile 
+*   Executes them step by step 
+*   Creates a layered image 
+*   Stores the final image locally 
+
+  
+
+**What is a Build Context?** 
+
+When you run: 
+
+docker build -t myimage .  
+
+The . (dot) represents the **build context**. 
+
+Build context = All files in the specified directory that Docker can access during the build. 
+
+Important: 
+
+*   Docker sends the entire context directory to the Docker daemon. 
+*   That’s why we use a .dockerignore file to exclude unnecessary files. 
+
+  
+
+**Basic Syntax** 
+
+docker build -t <image\_name> <path>  
+
+**Example (Current Directory)** 
+
+docker build -t myapp .  
+
+This: 
+
+*   Reads the Dockerfile from the current directory 
+*   Builds an image 
+*   Tags it as myapp 
+
+  
+
+**Common Usage Examples-** 
+
+**1\. Build from Current Directory** 
+
+docker build .  
+
+Builds an image from the Dockerfile in the current directory. 
+
+(No tag is assigned unless \-t is used.) 
+
+  
+
+**2\. Build and Tag an Image** 
+
+docker build -t imagename:tag .  
+
+Example: 
+
+docker build -t myapp:1.0 .  
+
+This makes it easier to track versions. 
+
+  
+
+**3\. Build from a Remote Git Repository** 
+
+docker build [https://github.com/docker/rootfs.git#container:docker](https://github.com/docker/rootfs.git#container:docker)  
+
+This: 
+
+*   Clones the Git repository 
+*   Uses the specified branch or folder 
+*   Builds the image from its Dockerfile 
+
+Format: 
+
+[https://repo.git#branch:subdirectory](https://repo.git/#branch:subdirectory)  
+
+  
+
+**4\. Build from a Remote Tar Archive** 
+
+docker build [https://yourserver/file.tar.gz](https://yourserver/file.tar.gz)  
+
+Docker: 
+
+*   Downloads the tar file 
+*   Extracts it 
+*   Uses it as the build context 
+
+  
+
+**5\. Build Using Dockerfile via STDIN** 
+
+docker build -t image:1.0 -<<EOF   
+FROM busybox   
+RUN echo "hello world"   
+EOF  
+
+This: 
+
+*   Passes the Dockerfile directly via command line 
+*   No physical Dockerfile needed 
+
+Useful for: 
+
+*   Quick testing 
+*   CI/CD scripts 
+*   Dynamic builds 
+
+  
+
+**Important Build Flags-** 
+
+  
+
+**\-t** **→ Tag Image** 
+
+docker build -t myimage:1.0 .  
+
+Adds name and version tag. 
+
+  
+
+**\-f → Specify Custom Dockerfile** 
+
+docker build -f Dockerfile.dev -t myapp .  
+
+Used when Dockerfile name is different. 
+
+  
+
+**\--no-cache** 
+
+docker build --no-cache -t myapp .  
+
+Forces Docker to rebuild everything without using cache. 
+
+Useful when: 
+
+*   You want fresh package installation 
+*   Debugging build issues 
+
+  
+
+**\--build-arg** 
+
+Pass variables at build time. 
+
+Dockerfile: 
+
+ARG ENVIRONMENT   
+RUN echo $ENVIRONMENT  
+
+Build command: 
+
+docker build --build-arg ENVIRONMENT=production -t myapp .  
+
+  
+
+**\--target** 
+
+Used in multi-stage builds. 
+
+docker build --target builder -t myapp .  
+
+Builds only a specific stage. 
+
+  
+
+**How Docker Build Works Internal**ly 
+
+Docker executes Dockerfile instructions step-by-step: 
+
+Example Dockerfile: 
+
+FROM ubuntu   
+RUN apt update   
+RUN apt install nginx   
+COPY . /app  
+
+Each instruction: 
+
+*   Creates a new image layer 
+*   Is cached for future builds 
+
+Layered Structure: 
+
+Layer 1 → FROM ubuntu   
+Layer 2 → RUN apt update   
+Layer 3 → RUN apt install nginx   
+Layer 4 → COPY . /app  
+
+If nothing changes, Docker reuses cached layers. 
+
+  
+
+**Docker Build Cache (Very Important for Interview**s) 
+
+Docker caches each instruction. 
+
+If you modify: 
+
+*   A file used in COPY 
+*   Or a RUN command 
+
+Then: 
+
+*   That layer and all subsequent layers rebuild. 
+
+Best Practice: 
+
+*   Put frequently changing instructions at the bottom. 
+*   Put stable instructions at the top. 
+
+  
+
+**Best Practices-** 
+
+✅ Use .dockerignore 
+
+✅ Use specific image tags (avoid latest in production) 
+
+✅ Minimize number of layers 
+
+✅ Use multi-stage builds 
+
+✅ Avoid large build context
+
+### Docker tag
+**Tag Command** 
+
+*   **Description:**   
+    Tags an existing Docker image with a new name or version (helps with version control or naming for repositories). 
+
+*   **Usage:**     
+
+docker tag <source\_image>:<tag> <target\_image>:<tag> 
+
+**Example:**   
+      docker tag myapp:1.0 myapp:v2   
+This command creates a new tag v2 for the existing image myapp:1.0. 
+
+**Needed when You built image without Docker Hub format** 
+
+Example: 
+
+docker build \-t nginx-app:v1 . 
+
+Tag Image using- 
+
+docker tag <local-image> <dockerhub-username>/<image-name>:<tag> 
+
+docker tag nginx-app:v1 amitdevops/nginx-app:v1
+
+### Docker Push
+**Docker Push Command** 
+
+The docker push command is used to upload a locally built Docker image to a Docker registry such as Docker Hub. 
+
+**Syntax** 
+
+docker push <dockerhub-username>/<image-name>:<tag>  
+
+**Example** 
+
+docker push amitdevops/nginx-app:v1  
+
+This command uploads the image nginx-app:v1 from your local machine to your Docker Hub repository amitdevops/nginx-app. 
+
+**Prerequisites** 
+
+1.  Login to Docker Hub: 
+
+docker login  
+
+2.  Verify that the image exists locally: 
+
+docker images  
+
+3.  Ensure the image is tagged correctly: 
+
+docker tag nginx-app:v1 amitdevops/nginx-app:v1  
+
+4.  Push the image: 
+
+docker push amitdevops/nginx-app:v1  
+
+**Verify the Upload** 
+
+List your images on Docker Hub: 
+
+[https://hub.docker.com/repositories](https://hub.docker.com/repositories)  
+
+Or pull the image from another machine: 
+
+docker pull amitdevops/nginx-app:v1  
+
+**Flow** 
+
+Local Docker Image   
+        ↓   
+docker login   
+        ↓   
+docker tag   
+        ↓   
+docker push   
+        ↓   
+Docker Hub Repository  
+
+**One-line interview answer:** 
+
+docker push uploads a locally built Docker image to a remote container registry such as Docker Hub so that it can be shared and deployed on other systems.
+
+### Push image to DockerHub
+**Prerequisites -** 
+
+1.  Install Docker 
+2.  Create account on Docker Hub 
+3.  Have a project with a valid Dockerfile 
+
+  
+
+**Step-by-Step: Build & Push Image** 
+
+**1\. Create Dockerfile (Example: Nginx app)** 
+
+FROM nginx:latest   
+COPY . /usr/share/nginx/html   
+EXPOSE 80  
+
+  
+
+**2\. Login to Docker Hub** 
+
+docker login  
+
+Enter: 
+
+*   Username 
+*   Password / Access Token 
+
+  
+
+**3\. Build Docker Image** 
+
+docker build -t <dockerhub-username>/<image-name>:<tag> .  
+
+**Example:** 
+
+docker build -t amitdevops/nginx-app:v1 .  
+
+✔ \-t → tagging 
+
+✔ . → current directory (Dockerfile location) 
+
+  
+
+**4\. Verify Image Locally** 
+
+docker images  
+
+Check your image exists: 
+
+amitdevops/nginx-app   v1  
+
+  
+
+**5\. Tag Image (Optional)**  
+
+**Needed when You built image without Docker Hub format** 
+
+Example: 
+
+docker build \-t nginx-app . 
+
+Tag Image using- 
+
+docker tag <local-image> <dockerhub-username>/<image-name>:<tag> 
+
+docker tag nginx-app amitdevops/nginx-app:v1 
+
+  
+
+**6\. Push Image to Docker Hub** 
+
+docker push <dockerhub-username>/<image-name>:<tag>  
+
+**Example:** 
+
+docker push amitdevops/nginx-app:v1  
+
+  This uploads your image to Docker Hub registry 
+
+  
+
+**7\. Verify on Docker Hub** 
+
+Go to: 
+
+[https://hub.docker.com/](https://hub.docker.com/) 
+
+Check: 
+
+*   Repository created 
+*   Image tag visible (v1) 
+
+  
+
+**Real DevOps Best Practices** 
+
+**Use proper tagging strategy** 
+
+*   v1, v2 
+*   latest 
+*   commit-based tags (git-sha) 
+
+  
+
+**Use Access Token (not password)** 
+
+More secure for CI/CD pipelines 
+
+  
+
+**Automate via CI/CD** 
+
+In Azure DevOps or GitHub Actions: 
+
+*   Build 
+*   Tag 
+*   Push automatically 
+
+  
+
+**Use** **.dockerignore** 
+
+Avoid sending unnecessary files: 
+
+node\_modules   
+.git   
+.env  
+
+  
+
+  
+
+**Common Mistakes** 
+
+*   ❌ Wrong image name (must include Docker Hub username) 
+*   ❌ Forgot login → push fails 
+*   ❌ Large image size (no optimization) 
+*   ❌ No tag → defaults to latest
+
+### Push image To ACR
+**Prerequisites** 
+
+1.  **Docker** installed and running. 
+2.  **Azure CLI** installed and logged in (az login). 
+3.  You have an existing **ACR registry**. 
+4.  Your Docker image is built locally. 
+
+az login 
+
+az acr login --name myregistry 
+
+Docker build -t myapp:latest . 
+
+docker tag myapp:latest myregistry.azurecr.io/myapp:latest 
+
+docker push myregistry.azurecr.io/myapp:latest
+
+### Copy Data
+**Copy Data from Host to Docker Container** 
+
+You can use the docker cp command to copy files or directories from your local machine (host) to a running Docker container. 
+
+**Syntax:** 
+
+docker cp <source\_path> <container\_name>:<destination\_path>  
+
+*   <source\_path>: The path on your host machine. 
+*   <container\_name>: Name or ID of the Docker container. 
+*   <destination\_path>: Path inside the container where you want to copy files. 
+
+  
+
+**Example:** 
+
+docker cp . akkc:/home/  
+
+Copies the **current directory (.)** from your host machine to the /home/ directory inside the container named akkc. 
+
+docker cp website/ nginx-container:/usr/share/nginx/html/ 
+
+This copies the entire website directory into the container. 
+
+**Notes:** 
+
+*   Make sure the container is **running**. 
+*   You can copy **files or entire folders** using this command. 
+
+**Copy Data from Docker Container to Host** 
+
+You can use the docker cp command to copy files or directories **from a running Docker container** to your local machine (host). 
+
+  
+
+**Syntax:** 
+
+docker cp <container\_name>:<source\_path> <destination\_path>  
+
+*   <container\_name>: Name or ID of the Docker container. 
+*   <source\_path>: Path inside the container you want to copy. 
+*   <destination\_path>: Path on your host machine where files will be copied. 
+
+  
+
+**Example:** 
+
+docker cp akkc:/home/ .  
+
+Copies the /home/ directory from the container named akkc to the current directory (.) on your host machine. 
+
+docker cp nginx-container:/var/log/nginx/access.log . 
+
+This copies access.log from the container to the current directory on the host.
+
+## Docker Hub
+
+### DockerHub 
+**What is Docker Hub?** 
+
+**Docker Hub** is a **cloud-based registry service** provided by Docker. 
+
+It allows you to: 
+
+*   **Store** Docker container images 
+*   **Share** them with others 
+*   **Manage** versions and updates of those images 
+
+It's like **GitHub** but for Docker images! 
+
+  
+
+**docker push – Push Image to Docker Hub** 
+
+The docker push command is used to **upload a Docker image to a registry**, such as: 
+
+*   Docker Hub (default) 
+*   Private registry (e.g., Harbor, AWS ECR, etc.) 
+
+**Before you can push**, you must be **logged in** to the Docker registry. 
+
+  
+
+**Step 1: Login to Docker Hub** 
+
+**docker login** 
+
+You'll be prompted to enter your **Docker ID** and **password**. 
+
+  
+
+**Step 2: Tag the Image** 
+
+Before pushing, tag your local image correctly so Docker knows **where to send it**. 
+
+**🔸 Example 1: Private Registry** 
+
+docker tag <source\_image>:<tag> <target\_registry>/<namespace>/<image>:<tag> 
+
+**docker tag myimage:latest registry-host:5000/myname/myimage:latest** 
+
+*   registry-host:5000 ➜ Your private registry address 
+*   myname/myimage ➜ Repository path 
+
+**🔸 Example 2: Docker Hub** 
+
+docker tag <source\_image> <target\_repository>:<tag> 
+
+**docker tag akkc amitkkc01/ubuntu:v1** 
+
+*   amitkkc01 ➜ Your Docker Hub username 
+*   ubuntu:v1 ➜ Image name and tag 
+
+**Step 3: Push the Image** 
+
+**🔸 Push to Private Registry** 
+
+docker push registry-host:5000/myname/myimage:latest  
+
+**🔸 Push to Docker Hub** 
+
+docker push amitkkc01/ubuntu:v1  
+
+Once successful, your image will be visible on hub.docker.com. 
+
+  
+
+**Summary** 
+
+| Step | Command Example | Purpose |
+| --- | --- | --- |
+| Login | docker login | Authenticate to Docker registry |
+| Tag image | docker tag image user/repo:tag | Prepare image for upload |
+| Push image | docker push user/repo:tag | Upload to Docker Hub or registry |
+
+
 ## Docker Images
 
 ### Docker Image
@@ -1193,6 +2269,320 @@ docker scout compare image1 image2 
 docker scout sbom nginx:latest  
 
 This is usually enough for both interviews and implementing Docker image security in a DevSecOps pipeline.
+
+## Docker Compose
+
+### Docker Compose
+
+**Docker Compose** 
+
+Docker Compose is a **tool** used to **define and run multi-container Docker applications** using a single YAML file called docker-compose.yml. 
+
+This is **especially useful** when your application has multiple services (e.g., a web server, database, cache, etc.) that need to work together.  
+
+It allows you to: 
+
+*   Define all services, volumes, and networks in one file 
+*   Spin up entire environments with one command 
+*   Easily scale, rebuild, and manage services   
+     
+
+**What is** **docker-compose.yml?** 
+
+It’s a YAML configuration file where you define: 
+
+*   **Services** (like app, db, cache) 
+*   **Networks** between containers 
+*   **Volumes** for persistent data 
+*   **Build and run configuration** 
+
+  
+
+**Basic Compose Commands Explained in Detail:** 
+
+**docker-compose up** 
+
+**Starts the entire application (all services)** as defined in the docker-compose.yml. 
+
+**What it does:** 
+
+*   Builds images (if needed) 
+*   Creates containers 
+*   Starts services 
+*   Creates networks and volumes 
+
+**Syntax:** 
+
+docker-compose up  
+
+**With rebuild:** 
+
+docker-compose up --build  
+
+**Detached mode (in background):** 
+
+docker-compose up -d 
+
+**docker-compose down** 
+
+**Stops and removes everything** created by up. 
+
+**What it does:** 
+
+*   Stops all running containers 
+*   Removes networks 
+*   Deletes volumes (if specified) 
+
+**Syntax:** 
+
+docker-compose down  
+
+**Remove volumes and images too:** 
+
+docker-compose down --volumes --rmi all  
+
+**docker-compose build** 
+
+**Builds or rebuilds** the Docker images specified in the Compose file. 
+
+**Syntax:** 
+
+docker-compose build  
+
+**Force rebuild:** 
+
+docker-compose build --no-cache  
+
+**docker-compose logs** 
+
+**Shows logs** for all services (just like docker logs for individual containers). 
+
+**Syntax:** 
+
+docker-compose logs  
+
+**Follow live logs (like tail -f):** 
+
+docker-compose logs -f  
+
+**docker-compose restart** 
+
+**Restarts services** defined in the compose file. 
+
+**Syntax:** 
+
+docker-compose restart  
+
+Restart a specific service: 
+
+docker-compose restart db  
+
+  
+
+**docker-compose ps** 
+
+**Lists containers** managed by the current Compose setup. 
+
+**Syntax:** 
+
+docker-compose ps  
+
+**Common Compose Commands** 
+
+| Command | Description |
+| --- | --- |
+| docker-compose up | Starts all services |
+| docker-compose up -d | Starts in detached (background) mode |
+| docker-compose down | Stops and removes all containers, networks, volumes |
+| docker-compose build | Builds images defined in the compose file |
+| docker-compose logs | Shows logs |
+| docker-compose ps | Lists containers |
+| docker-compose exec <service> <command> | Executes a command in a running service |
+| docker-compose stop/start/restart | Manage services lifecycle |
+
+ Use docker compose (without the dash) with recent versions of Docker (v2+). It’s now built-in. 
+
+**Example-** 
+
+**docker-compose.yml** 
+
+version: "3.8" 
+
+services: 
+
+  web: 
+
+    image: nginx 
+
+    ports: 
+
+      - "8080:80" 
+
+    volumes: 
+
+      - ./web:/usr/share/nginx/html 
+
+    networks: 
+
+      - frontend 
+
+  app: 
+
+    build: ./app 
+
+    ports: 
+
+      - "3000:3000" 
+
+    networks: 
+
+      - frontend 
+
+      - backend 
+
+  db: 
+
+    image: postgres:16-alpine 
+
+    environment: 
+
+      POSTGRES\_USER: user 
+
+      POSTGRES\_PASSWORD: pass 
+
+      POSTGRES\_DB: mydb 
+
+    volumes: 
+
+      - db-data:/var/lib/postgresql/data 
+
+    networks: 
+
+      - backend 
+
+volumes: 
+
+  db-data: 
+
+networks: 
+
+  frontend: 
+
+  backend: 
+
+ **Run It:** 
+
+**docker-compose up --build** 
+
+**Components in Docker Compose** 
+
+**Services** 
+
+Containers you want to run (e.g., web, db, api). 
+
+services:   
+  web:   
+    image: nginx  
+
+  
+
+**Volumes** 
+
+Persistent data storage (e.g., for databases). 
+
+volumes:   
+  db-data:  
+
+services:   
+  db:   
+    image: postgres   
+    volumes:   
+      - db-data:/var/lib/postgresql/data  
+
+  
+
+**Networks** 
+
+Isolate or share networking between services. 
+
+networks:   
+  backend:   
+    driver: bridge  
+
+services:   
+  app:   
+    networks:   
+      - backend  
+
+  
+
+**Real-World Example: Web + App + DB** 
+
+Directory structure: 
+
+project/ ├── docker-compose.yml   
+├── web/   
+│   └── Dockerfile   
+├── app/   
+│   └── Dockerfile   
+ 
+
+  
+
+**Tips & Best Practices** 
+
+| Tip | Description |
+| --- | --- |
+| Use .env | Store environment variables securely |
+| Use named volumes | For persistent data (db-data) |
+| Separate environments | Use docker-compose.override.yml for dev overrides |
+| Use depends_on carefully | Only controls startup order, not health checks |
+| Keep it modular | Split large files using extends or multiple Compose files |
+
+  
+
+**Scaling Services** 
+
+**docker-compose up --scale app=3** 
+
+Only works with services that don’t conflict on ports and are stateless or load-balanced. 
+
+  
+
+**.env File Example** 
+
+.env (placed in the same directory as the Compose file): 
+
+POSTGRES\_USER=myuser   
+POSTGRES\_PASSWORD=mypassword  
+
+Then in docker-compose.yml: 
+
+environment:   
+  POSTGRES\_USER: ${POSTGRES\_USER}   
+  POSTGRES\_PASSWORD: ${POSTGRES\_PASSWORD} 
+
+  
+
+**Example Commands Flow:** 
+
+docker-compose up -d         # Start all services in background   
+docker-compose ps            # See running services   
+docker-compose logs -f app   # Follow logs for the app service   
+docker-compose down          # Stop and clean up everything  
+
+**Why Use Docker Compose?** 
+
+✅ Easily manage multiple containers 
+
+✅ One command to run the entire application 
+
+✅ Simplifies networking between services 
+
+✅ Keeps configuration in version control (.yml file)
+
+
+
 
 
 ## Dockerfile 
