@@ -5,145 +5,198 @@ Container images, Dockerfiles, registries and container troubleshooting.
 ## Introduction
 
 ### What is Docker?
- 
-Docker is an open-source containerization platform that package an application with all its dependencies (like code, libraries and system tools) into a lightweight container, So it can runs exactly the same on any machine — whether it's your laptop, test server, or cloud.  
-It uses a layered filesystem for efficient builds and shares the host OS kernel. Containers are very powerful for microservices and modern DevOps workflows. 
- 
-Example: 
-Imagine you built a Node.js app. 
-Without Docker: 
-•	Works perfectly on your development machine 
-•	Fails in QA → “Node version not found” 
-•	Breaks in production → Missing dependencies 
-Same code. Different environments. Constant issues. 
-With Docker: 
-•	You package your app along with its runtime, libraries, and dependencies into a container 
-•	That container runs exactly the same everywhere — Dev, QA, Production 
- 
- 
- 
-Key Docker Concepts 
-Term 	Meaning 
-Image 	Blueprint of a container (like an app template) 
-Container 	Running instance of an image (your app, running in isolation) 
-Dockerfile 	Script that defines how to build the image 
-Docker Hub 	Public repository of Docker images 
-Docker Engine 	Runtime that runs Docker containers 
- 
- 
- 
-Docker Workflow Example 
-```
-a. You write a Dockerfile:  
-#Start with a base image 
-FROM node:18 
- 
-#Set working directory 
-WORKDIR /app 
- 
-#Copy app files 
-COPY . . 
- 
-#Install dependencies 
-RUN npm install 
- 
-#Start the app 
-CMD ["node", "index.js"] 
- 
- 
-b.	Build the image: 
-docker build -t my-node-app . 
- 
- 
-c.	Run the container: 
-docker run -p 3000:3000 my-node-app 
-``` 
- 
-Boom — your app is now running in a container. 
- 
- 
-``` 
-Docker vs VM (Virtual Machine) 
-Feature 	Docker Container 	Virtual Machine 
-Startup Time 	Seconds 	Minutes 
-Resource Usage 	Lightweight 	Heavy (includes OS) 
-Portability 	High 	Lower 
-Performance 	Near-native 	Slower 
-Isolation 	Process-level 	OS-level 
-```
-Docker uses the host OS’s kernel, so it’s faster and more lightweight than a VM. 
- 
-Why Devs & DevOps uses Docker 
-Benefit 	Why it matters 
-Fast Setup 	No more “missing dependencies” 
-Test Easily 	Run different app versions in isolation 
-Portable 	Run your container anywhere 
-Consistent 	Same behavior across dev, test, prod 
-Easy Rollbacks 	Revert to previous image instantly 
-Cloud Friendly 	Works with Kubernetes, AWS ECS, GCP, Azure 
-  
-Real-World Use Cases 
-o	Microservices (1 service = 1 container) 
-o	Dev/test environments 
-o	CI/CD pipelines 
-o	ML model packaging 
-o	API sandboxing 
-o	Legacy app modernization 
+
+**Docker** is an open-source **containerization platform** that **package an application with all its dependencies** (like code, libraries and system tools) into a lightweight **container**, So it can runs **exactly the same** on **any machine** — whether it's your laptop, test server, or cloud.  
+
+It uses a layered filesystem for efficient builds and shares the **host OS kernel.** Containers are very powerful for **microservices** and **modern DevOps** workflows. 
+
+**Example:** 
+
+Imagine you built a Node.js app. 
+
+**Without Docker:** 
+
+·        Works perfectly on your development machine 
+
+·        Fails in QA → _“Node version not found”_ 
+
+·        Breaks in production → _Missing dependencies_ 
+
+Same code. Different environments. Constant issues. 
+
+**With Docker:** 
+
+·        You package your app along with its runtime, libraries, and dependencies into a container 
+
+·        That container runs **exactly the same everywhere** — Dev, QA, Production 
+
+  
+
+**Key Docker Concepts** 
+
+| Term | Meaning |
+| --- | --- |
+| Image | Blueprint of a container (like an app template) |
+| Container | Running instance of an image (your app, running in isolation) |
+| Dockerfile | Script that defines how to build the image |
+| Docker Hub | Public repository of Docker images |
+| Docker Engine | Runtime that runs Docker containers |
+
+  
+
+**Docker Workflow Example** 
+
+a.      You write a Dockerfile: 
+
+\# Start with a base image   
+FROM node:18  
+
+\# Set working directory   
+WORKDIR /app  
+
+\# Copy app files   
+COPY . .  
+
+\# Install dependencies   
+RUN npm install  
+
+\# Start the app   
+CMD \["node", "index.js"\]  
+
+b.      Build the image: 
+
+docker build -t my-node-app .  
+
+c.      Run the container: 
+
+docker run -p 3000:3000 my-node-app  
+
+Boom — your app is now running in a container. 
+
+  
+
+**Docker vs VM (Virtual Machine)** 
+
+| Feature | Docker Container | Virtual Machine |
+| --- | --- | --- |
+| Startup Time | Seconds | Minutes |
+| Resource Usage | Lightweight | Heavy (includes OS) |
+| Portability | High | Lower |
+| Performance | Near-native | Slower |
+| Isolation | Process-level | OS-level |
+
+Docker uses the host OS’s kernel, so it’s **faster and more lightweight** than a VM. 
+
+  
+
+**Why Devs & DevOps uses Docker** 
+
+| Benefit | Why it matters |
+| --- | --- |
+| Fast Setup | No more “missing dependencies” |
+| Test Easily | Run different app versions in isolation |
+| Portable | Run your container anywhere |
+| Consistent | Same behavior across dev, test, prod |
+| Easy Rollbacks | Revert to previous image instantly |
+| Cloud Friendly | Works with Kubernetes, AWS ECS, GCP, Azure |
+
+  
+
+**Real-World Use Cases** 
+
+o   Microservices (1 service = 1 container) 
+
+o   Dev/test environments 
+
+o   CI/CD pipelines 
+
+o   ML model packaging 
+
+o   API sandboxing 
+
+o   Legacy app modernization
  
 
 ### Challenges with VMs
+What were the challenges with Virtual Machines that led to Docker? 
 
-What were the challenges with Virtual Machines that led to Docker? 
-Challenges with Virtual Machines (VMs) 
-1.	Heavy Resource Consumption 
-o	Each VM requires its own Guest Operating System, which consumes significant CPU, memory, and storage. 
- 
-2.	Slow Startup Time 
-o	Booting a VM can take several minutes because an entire operating system needs to start. 
- 
-3.	Low Density 
-o	Fewer VMs can run on a server due to higher resource requirements. 
- 
-4.	Resource Wastage 
-o	Running multiple guest operating systems leads to inefficient utilization of hardware resources. 
- 
-5.	Large Image Size 
-o	VM images are usually several GBs in size, making them difficult to store and transfer. 
- 
-6.	Environment Inconsistency 
-o	Applications may behave differently across development, testing, and production environments. 
- 
-7.	Scaling Challenges 
-o	Creating and provisioning new VMs for increased demand is slow and operationally expensive. 
- 
-8.	Deployment Complexity 
-o	Packaging and moving applications between environments is cumbersome. 
-o	 
-9.	Maintenance Overhead 
-o	Every VM requires separate OS patching, updates, security management, and monitoring. 
- 
-Why Docker? 
-Docker introduced containers, which: 
-•	Share the host OS kernel. 
-•	Start in seconds. 
-•	Are lightweight and portable. 
-•	Allow higher application density on the same hardware. 
-•	Provide consistent environments across development, testing, and production. 
-•	Simplify application deployment and scaling. 
- 
- 
-One-Line Interview Answer 
-"Virtual Machines were heavy, slow to provision, consumed more resources, and had high operational overhead. Docker solved these problems by introducing lightweight, portable containers that share the host OS kernel and start in seconds." 
- 
- 
-Flow for interviews: 
-Bare Metal → Virtual Machines → Docker Containers → Kubernetes 
-•	VMs solved: Hardware utilization problems. 
-•	Docker solved: VM overhead and portability problems. 
-•	Kubernetes solved: Container orchestration and large-scale management problems. 
+Challenges with Virtual Machines (VMs) 
 
+1.  Heavy Resource Consumption 
+    
+    *   Each VM requires its own Guest Operating System, which consumes significant CPU, memory, and storage. 
+        
+    
+2.  Slow Startup Time 
+    
+    *   Booting a VM can take several minutes because an entire operating system needs to start. 
+        
+    
+3.  Low Density 
+    
+    *   Fewer VMs can run on a server due to higher resource requirements. 
+        
+    
+4.  Resource Wastage 
+    
+    *   Running multiple guest operating systems leads to inefficient utilization of hardware resources. 
+        
+    
+5.  Large Image Size 
+    
+    *   VM images are usually several GBs in size, making them difficult to store and transfer. 
+        
+    
+6.  Environment Inconsistency 
+    
+    *   Applications may behave differently across development, testing, and production environments. 
+        
+    
+7.  Scaling Challenges 
+    
+    *   Creating and provisioning new VMs for increased demand is slow and operationally expensive. 
+        
+    
+8.  Deployment Complexity 
+    
+    *   Packaging and moving applications between environments is cumbersome. 
+        
+    
+9.  Maintenance Overhead 
+    
+    *   Every VM requires separate OS patching, updates, security management, and monitoring. 
+        
 
+Why Docker? 
 
+Docker introduced containers, which: 
+
+*   Share the host OS kernel. 
+    
+*   Start in seconds. 
+    
+*   Are lightweight and portable. 
+    
+*   Allow higher application density on the same hardware. 
+    
+*   Provide consistent environments across development, testing, and production. 
+    
+*   Simplify application deployment and scaling. 
+    
+
+One-Line Interview Answer 
+
+"Virtual Machines were heavy, slow to provision, consumed more resources, and had high operational overhead. Docker solved these problems by introducing lightweight, portable containers that share the host OS kernel and start in seconds." 
+
+Flow for interviews: 
+
+Bare Metal → Virtual Machines → Docker Containers → Kubernetes 
+
+*   VMs solved: Hardware utilization problems. 
+    
+*   Docker solved: VM overhead and portability problems. 
+    
+*   Kubernetes solved: Container orchestration and large-scale management problems.
 
 ## Architecture
 
@@ -156,9 +209,9 @@ Docker Engine builds and runs containers. Registries store image manifests and l
 ### Docker CLI verification
 
 Install a supported Docker environment and verify client and server access. On Windows, follow organizational permissions and virtualization requirements.
-Go Through the below link-- 
+Go Through the below link-- 
 
-https://docs.docker.com/desktop/setup/install/windows-install/ 
+[https://docs.docker.com/desktop/setup/install/windows-install/]
 
 #### Example
 
